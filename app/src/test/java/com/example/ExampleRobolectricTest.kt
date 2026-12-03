@@ -16,7 +16,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import android.view.accessibility.AccessibilityEvent
 import com.example.data.repository.DiagnosticsBridge
-import com.example.service.FeedSurgeonService
+import com.example.service.OutloopService
 import com.example.service.ForegroundPackageMonitor
 import com.example.data.local.AppPreferences
 import com.example.data.local.AppearanceMode
@@ -825,8 +825,8 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `FeedSurgeonService lifecycle starts unbinds and destroys cleanly`() {
-        val controller = Robolectric.buildService(FeedSurgeonService::class.java)
+    fun `OutloopService lifecycle starts unbinds and destroys cleanly`() {
+        val controller = Robolectric.buildService(OutloopService::class.java)
         val service = controller.create().startCommand(0, 0).get()
         assertNotNull(service)
         controller.unbind().destroy()
@@ -892,8 +892,8 @@ class ExampleRobolectricTest {
 
     @Suppress("DEPRECATION")
     @Test
-    fun `FeedSurgeonService tracks foreground package changes via TYPE_WINDOW_STATE_CHANGED`() {
-        val controller = Robolectric.buildService(FeedSurgeonService::class.java)
+    fun `OutloopService tracks foreground package changes via TYPE_WINDOW_STATE_CHANGED`() {
+        val controller = Robolectric.buildService(OutloopService::class.java)
         val service = controller.create().get()
         DiagnosticsBridge.clearForegroundMonitoredApp()
 

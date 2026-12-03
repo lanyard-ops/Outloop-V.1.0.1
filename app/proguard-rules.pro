@@ -5,7 +5,7 @@
 # Keep Android entry points registered in AndroidManifest.xml
 -keep class com.example.FeedSurgeonApp { *; }
 -keep class com.example.MainActivity { *; }
--keep class com.example.service.FeedSurgeonService { *; }
+-keep class com.example.service.OutloopService { *; }
 -keep class com.example.service.ProtectionActionReceiver { *; }
 -keep class com.example.worker.RulesetSyncWorker { *; }
 

@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 object AccessibilityStatusHelper {
     fun isServiceEnabled(context: Context): Boolean {
         val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-        val expectedComponent = ComponentName(context, FeedSurgeonService::class.java)
+        val expectedComponent = ComponentName(context, OutloopService::class.java)
 
         if (am != null) {
             val enabledServices = am.getEnabledAccessibilityServiceList(

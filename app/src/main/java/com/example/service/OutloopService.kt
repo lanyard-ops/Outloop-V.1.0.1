@@ -28,11 +28,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
-class FeedSurgeonService : AccessibilityService() {
+class OutloopService : AccessibilityService() {
 
     private val serviceScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, throwable ->
-            Log.e("FeedSurgeonService", "Unhandled service coroutine error", throwable)
+            Log.e(TAG, "Unhandled service coroutine error", throwable)
         }
     )
     private val lastBlockTimestamps = ConcurrentHashMap<String, Long>()
@@ -80,7 +80,7 @@ class FeedSurgeonService : AccessibilityService() {
         activeInstalledRuleCount = activeRulesByPackage.keys.count { it in initialInstalled }
         ForegroundProtectionNotifier.startForegroundProtection(this, activeInstalledRuleCount)
 
-        // Schedule WorkManager periodic Gist sync directly from FeedSurgeonService lifecycle
+        // Schedule WorkManager periodic Gist sync directly from OutloopService lifecycle
         runCatching { RulesetSyncWorker.schedulePeriodicSync(this) }
 
         val hostApp = app ?: return
@@ -96,7 +96,7 @@ class FeedSurgeonService : AccessibilityService() {
                 updateServicePackageScope(rules.map { it.packageName })
 
                 val installedNow = InstalledAppDetector.getInstalledPackages(
-                    this@FeedSurgeonService,
+                    this@OutloopService,
                     rules.map { it.packageName }
                 )
                 activeInstalledRuleCount = enabledMap.keys.count { it in installedNow }
@@ -110,21 +110,21 @@ class FeedSurgeonService : AccessibilityService() {
                 refreshForegroundNotification()
                 runCatching {
                     if (prefs.autoUpdateRules) {
-                        RulesetSyncWorker.schedulePeriodicSync(this@FeedSurgeonService)
+                        RulesetSyncWorker.schedulePeriodicSync(this@OutloopService)
                     } else {
-                        RulesetSyncWorker.cancelPeriodicSync(this@FeedSurgeonService)
+                        RulesetSyncWorker.cancelPeriodicSync(this@OutloopService)
                     }
                 }
             }
         }
 
         serviceScope.launch {
-            InstalledAppDetector.observePackageChanges(this@FeedSurgeonService).collectLatest {
+            InstalledAppDetector.observePackageChanges(this@OutloopService).collectLatest {
                 val trackedPackages = activeRulesByPackage.keys.ifEmpty {
                     FeedSurgeonDatabase.BUILT_IN_PACKAGE_NAMES
                 }
                 val installedNow = InstalledAppDetector.getInstalledPackages(
-                    this@FeedSurgeonService,
+                    this@OutloopService,
                     trackedPackages
                 )
                 activeInstalledRuleCount = activeRulesByPackage.keys.count { it in installedNow }
@@ -636,6 +636,7 @@ class FeedSurgeonService : AccessibilityService() {
     }
 
     companion object {
+        private const val TAG = "OutloopService"
         private const val DEDUP_WINDOW_MS = 2500L
     }
 }
