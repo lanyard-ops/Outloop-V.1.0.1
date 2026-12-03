@@ -9,25 +9,27 @@ import com.example.data.local.SettingsDataStore
 import com.example.data.local.TargetAppRuleEntity
 import com.example.data.model.InterventionMode
 import com.example.data.model.InterventionOutcome
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+@JsonClass(generateAdapter = true)
 data class BackupPreferencesDto(
     val appearanceMode: String = AppearanceMode.SYSTEM.name,
     val defaultInterventionMode: String = InterventionMode.OVERLAY.name,
     val reclaimedSecondsPerCut: Int = 180,
     val hapticFeedbackEnabled: Boolean = true,
     val showInterventionBanner: Boolean = true,
-    val autoUpdateRules: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     val quietStartMinutes: Int = 22 * 60,
     val quietEndMinutes: Int = 7 * 60,
     val dailyBudgetCuts: Int = 0
 )
 
+@JsonClass(generateAdapter = true)
 data class BackupRuleDto(
     val packageName: String,
     val displayName: String,
@@ -41,6 +43,7 @@ data class BackupRuleDto(
     val isBuiltIn: Boolean
 )
 
+@JsonClass(generateAdapter = true)
 data class BackupEventDto(
     val packageName: String,
     val appName: String,
@@ -53,6 +56,7 @@ data class BackupEventDto(
     val outcome: String
 )
 
+@JsonClass(generateAdapter = true)
 data class OutloopBackupPayload(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     val appVersion: String = BuildConfig.VERSION_NAME,
@@ -105,7 +109,6 @@ class LocalBackupManager(
                 reclaimedSecondsPerCut = prefs.reclaimedSecondsPerCut,
                 hapticFeedbackEnabled = prefs.hapticFeedbackEnabled,
                 showInterventionBanner = prefs.showInterventionBanner,
-                autoUpdateRules = prefs.autoUpdateRules,
                 quietHoursEnabled = prefs.quietHoursEnabled,
                 quietStartMinutes = prefs.quietStartMinutes,
                 quietEndMinutes = prefs.quietEndMinutes,
@@ -229,7 +232,6 @@ class LocalBackupManager(
             reclaimedSecondsPerCut = prefDto.reclaimedSecondsPerCut,
             hapticFeedbackEnabled = prefDto.hapticFeedbackEnabled,
             showInterventionBanner = prefDto.showInterventionBanner,
-            autoUpdateRules = prefDto.autoUpdateRules,
             quietHoursEnabled = prefDto.quietHoursEnabled,
             quietStartMinutes = prefDto.quietStartMinutes,
             quietEndMinutes = prefDto.quietEndMinutes,

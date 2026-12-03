@@ -27,10 +27,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,7 +90,6 @@ fun HomeScreen(
     onPauseForMinutes: (Int) -> Unit,
     onGlobalBreakExpired: () -> Unit,
     onAppSnoozeExpired: (String) -> Unit,
-    onRefreshBlockersClick: () -> Unit,
     onAppClick: (String) -> Unit,
     onToggleApp: (String, Boolean) -> Unit,
     onShowEstimateToast: (String) -> Unit,
@@ -207,9 +209,9 @@ fun HomeScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (uiState.todayCutsCount > 0) {
-                                        "feeds interrupted today"
+                                        "feeds paused today"
                                     } else {
-                                        "Nothing to interrupt today."
+                                        "Nothing paused yet today."
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.ink
@@ -239,7 +241,7 @@ fun HomeScreen(
                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
-                                            text = "${uiState.todayReclaimedText} est. time reclaimed",
+                                            text = "${uiState.todayReclaimedText} est. time saved",
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontFeatureSettings = "tnum"
                                             ),
@@ -250,7 +252,7 @@ fun HomeScreen(
                                             onClick = {
                                                 haptic()
                                                 onShowEstimateToast(
-                                                    "Estimated from confirmed exits and your per-visit estimate in Settings. It isn\u2019t measured screen time."
+                                                    "Estimated from confirmed pauses and your per-visit setting. It isn\u2019t tracked screen time."
                                                 )
                                             },
                                             modifier = Modifier.size(48.dp)
@@ -284,10 +286,11 @@ fun HomeScreen(
                                 tone = StatusBannerTone.WARNING,
                                 icon = Icons.Outlined.WarningAmber,
                                 title = "One setup step remains",
-                                body = "Outloop can\u2019t interrupt feeds until Accessibility access is on.",
+                                body = "Outloop can\u2019t pause feeds until Android permission is on.",
                                 action = {
                                     OutloopPrimaryButton(
                                         text = "Finish setup",
+                                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                         onClick = onSetupClick,
                                         modifier = Modifier.testTag("home_finish_setup_button")
                                     )
@@ -299,11 +302,12 @@ fun HomeScreen(
                             OutloopStatusBannerCard(
                                 tone = StatusBannerTone.WARNING,
                                 icon = Icons.Outlined.WarningAmber,
-                                title = "Android isn\u2019t reporting an active connection",
-                                body = "Protection is waiting for the Accessibility service to reconnect.",
+                                title = "Paused by Android",
+                                body = "Waiting for Android to reconnect Outloop.",
                                 action = {
                                     OutloopPrimaryButton(
                                         text = "Check settings",
+                                        leadingIcon = Icons.Outlined.Tune,
                                         onClick = onSetupClick
                                     )
                                 }
@@ -319,6 +323,7 @@ fun HomeScreen(
                                 action = {
                                     OutloopSecondaryButton(
                                         text = "Resume early",
+                                        leadingIcon = Icons.Rounded.PlayArrow,
                                         onClick = onResumeQuietHoursEarly,
                                         modifier = Modifier.testTag("home_resume_quiet_hours_button")
                                     )
@@ -390,16 +395,28 @@ fun HomeScreen(
                                     Spacer(modifier = Modifier.height(10.dp))
                                     OutloopSecondaryButton(
                                         text = "Resume now",
+                                        leadingIcon = Icons.Rounded.PlayArrow,
                                         onClick = onGlobalBreakExpired,
                                         modifier = Modifier.testTag("home_resume_now_button")
                                     )
                                 } else if (!isPaused && uiState.activeInstalledCount > 0) {
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = "Take a little space",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = colors.secondaryInk
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Schedule,
+                                            contentDescription = null,
+                                            tint = colors.secondaryInk,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "Take a little space",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = colors.secondaryInk
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -426,8 +443,8 @@ fun HomeScreen(
                         OutloopStatusBannerCard(
                             tone = StatusBannerTone.INFO,
                             icon = Icons.Outlined.NotificationsNone,
-                            title = "Allow status bar notifications",
-                            body = "Lets you pause or resume protection right from Android\u2019s shade.",
+                            title = "Turn on quick controls",
+                            body = "Lets you pause or resume protection right from the shade.",
                             action = {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -436,7 +453,8 @@ fun HomeScreen(
                                 ) {
                                     Box(modifier = Modifier.weight(1f)) {
                                         OutloopSecondaryButton(
-                                            text = "Allow notifications",
+                                            text = "Allow alerts",
+                                            leadingIcon = Icons.Outlined.NotificationsNone,
                                             onClick = {
                                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -501,15 +519,8 @@ fun HomeScreen(
                         OutloopStatusBannerCard(
                             tone = StatusBannerTone.WARNING,
                             icon = Icons.Outlined.WarningAmber,
-                            title = "Feed selectors may need a refresh",
-                            body = "${uiState.staleRulesCount} app rule reported changed layout IDs.",
-                            action = {
-                                OutloopSecondaryButton(
-                                    text = if (uiState.isSyncingRules) "Refreshing\u2026" else "Refresh rules now",
-                                    onClick = onRefreshBlockersClick,
-                                    enabled = !uiState.isSyncingRules
-                                )
-                            }
+                            title = "Some apps changed layout",
+                            body = "${uiState.staleRulesCount} watched app updated its screen layout. Check for an Outloop update if needed."
                         )
                     }
                 }

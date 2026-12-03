@@ -19,12 +19,10 @@ import com.example.data.repository.BackupRestoreResult
 import com.example.data.repository.DiagnosticsBridge
 import com.example.data.repository.InterventionRepository
 import com.example.data.repository.OutloopBackupPreview
-import com.example.data.repository.RulesetSyncResult
 import com.example.service.AccessibilityStatusHelper
 import com.example.service.InstalledAppDetector
 import com.example.service.LaunchableAppInfo
 import com.example.service.ProtectionHealthHelper
-import com.example.worker.RulesetSyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -99,10 +97,8 @@ data class MainUiState(
     val thirtyDayByAppBreakdown: List<AppBreakdownStat> = emptyList(),
     val lastDetectionSummary: String = "None recorded yet",
     val lastInterventionOutcomeSummary: String = "None recorded yet",
-    val foregroundAppSummary: String = "Waiting for monitored app",
+    val foregroundAppSummary: String = "Waiting for a watched app",
     val recentToast: InterventionToastState? = null,
-    val isSyncingRules: Boolean = false,
-    val syncStatusMessage: String? = null,
     val eventLogPreview: String = "",
     val eventLogSizeBytes: Long = 0L,
     val isGloballyPaused: Boolean = false,
@@ -135,8 +131,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _installedPackages = MutableStateFlow<Set<String>>(emptySet())
     private val _hasScannedInstalledApps = MutableStateFlow(false)
     private val _launchableApps = MutableStateFlow<List<LaunchableAppInfo>>(emptyList())
-    private val _isSyncingRules = MutableStateFlow(false)
-    private val _syncMessage = MutableStateFlow<String?>(null)
     private val _eventLogPreview = MutableStateFlow("")
     private val _eventLogSizeBytes = MutableStateFlow(0L)
     private val _nowMs = MutableStateFlow(System.currentTimeMillis())
@@ -150,8 +144,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val installedPackages: Set<String>,
         val hasScannedInstalledApps: Boolean,
         val launchableApps: List<LaunchableAppInfo>,
-        val isSyncing: Boolean,
-        val syncMessage: String?,
         val toast: InterventionToastState?,
         val logPreview: String,
         val logSizeBytes: Long,
@@ -159,20 +151,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val foregroundAppLabel: String?
     )
 
-    private data class Tuple8<A, B, C, D, E, F, G, H>(
+    private data class Tuple6<A, B, C, D, E, F>(
         val first: A,
         val second: B,
         val third: C,
         val fourth: D,
         val fifth: E,
-        val sixth: F,
-        val seventh: G,
-        val eighth: H
+        val sixth: F
     )
 
     private val syncAndLogFlow = combine(
-        _isSyncingRules,
-        _syncMessage,
         DiagnosticsBridge.recentToast,
         _eventLogPreview,
         _eventLogSizeBytes,
@@ -180,16 +168,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _nowMs,
         DiagnosticsBridge.foregroundMonitoredAppLabel
     ) { array ->
-        Tuple8(
-            array[0] as Boolean,
-            array[1] as String?,
-            array[2] as InterventionToastState?,
-            array[3] as String,
-            array[4] as Long,
+        Tuple6(
+            array[0] as InterventionToastState?,
+            array[1] as String,
+            array[2] as Long,
             @Suppress("UNCHECKED_CAST")
-            (array[5] as List<LaunchableAppInfo>),
-            array[6] as Long,
-            array[7] as String?
+            (array[3] as List<LaunchableAppInfo>),
+            array[4] as Long,
+            array[5] as String?
         )
     }
 
@@ -236,14 +222,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             notificationPermissionGranted = env.fifth,
             installedPackages = env.sixth,
             hasScannedInstalledApps = env.seventh,
-            launchableApps = extra.sixth,
-            isSyncing = extra.first,
-            syncMessage = extra.second,
-            toast = extra.third,
-            logPreview = extra.fourth,
-            logSizeBytes = extra.fifth,
-            nowMs = extra.seventh,
-            foregroundAppLabel = extra.eighth
+            launchableApps = extra.fourth,
+            toast = extra.first,
+            logPreview = extra.second,
+            logSizeBytes = extra.third,
+            nowMs = extra.fifth,
+            foregroundAppLabel = extra.sixth
         )
     }
 
@@ -336,11 +320,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             thirtyDayByAppBreakdown = thirtyDayByApp,
             lastDetectionSummary = lastDetectionSummary,
             lastInterventionOutcomeSummary = lastOutcomeSummary,
-            foregroundAppSummary = transient.foregroundAppLabel?.let { "$it (foreground)" }
-                ?: "Waiting for monitored app",
+            foregroundAppSummary = transient.foregroundAppLabel?.let { "$it (open)" }
+                ?: "Waiting for a watched app",
             recentToast = transient.toast,
-            isSyncingRules = transient.isSyncing,
-            syncStatusMessage = transient.syncMessage,
             eventLogPreview = transient.logPreview,
             eventLogSizeBytes = transient.logSizeBytes,
             isGloballyPaused = isGloballyPaused,
@@ -467,34 +449,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     InstalledAppDetector.getLaunchableApps(appContext)
                 }
                 _launchableApps.value = discovered
-            }
-        }
-    }
-
-    fun triggerAutoSyncIfNeeded() {
-        viewModelScope.launch {
-            runCatching {
-                rulesetRepo.ensureLocalCacheSeeded()
-                when (val result = rulesetRepo.autoSyncIfDue(force = false)) {
-                    is RulesetSyncResult.Success -> {
-                        if (!result.fromLocalCache) {
-                            _syncMessage.value = "Updated focus rules for ${result.updatedApps} apps"
-                        }
-                    }
-                    is RulesetSyncResult.Error -> Unit
-                }
-            }
-        }
-    }
-
-    fun setAutoUpdateRules(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsDataStore.setAutoUpdateRules(enabled)
-            if (enabled) {
-                RulesetSyncWorker.schedulePeriodicSync(app)
-                triggerAutoSyncIfNeeded()
-            } else {
-                RulesetSyncWorker.cancelPeriodicSync(app)
             }
         }
     }
@@ -648,32 +602,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissToast() {
         DiagnosticsBridge.dismissToast()
-    }
-
-    fun updateRemoteRules() {
-        viewModelScope.launch {
-            _isSyncingRules.value = true
-            _syncMessage.value = null
-            when (val result = rulesetRepo.syncFromRemoteOrFallback()) {
-                is RulesetSyncResult.Success -> {
-                    _syncMessage.value = when {
-                        result.etagUnchanged ->
-                            "Your focus rules are already up to date"
-                        result.revertedToHardcoded ->
-                            "Restored built-in focus rules for ${result.updatedApps} apps"
-                        result.fromLocalCache ->
-                            result.networkErrorReason
-                                ?: "Using saved focus rules (${result.updatedApps} apps)"
-                        else ->
-                            "Updated focus rules for ${result.updatedApps} apps"
-                    }
-                }
-                is RulesetSyncResult.Error -> {
-                    _syncMessage.value = result.message
-                }
-            }
-            _isSyncingRules.value = false
-        }
     }
 
     fun setReclaimedSecondsPerCut(seconds: Int) {

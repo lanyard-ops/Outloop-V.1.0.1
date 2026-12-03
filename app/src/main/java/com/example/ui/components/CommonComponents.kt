@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
@@ -348,6 +350,16 @@ fun OutloopWelcomeArtwork(
         val mainR = maxRadius * 0.51f
         val mainStrokePx = (mainR * 0.25f).coerceIn(8.dp.toPx(), 15.dp.toPx())
 
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(colors.welcomeHeroGlow, Color.Transparent),
+                center = Offset(cx, cy),
+                radius = maxRadius * 1.48f
+            ),
+            radius = maxRadius * 1.48f,
+            center = Offset(cx, cy)
+        )
+
         rotate(degrees = swayDegrees, pivot = Offset(cx, cy)) {
             drawArc(
                 color = colors.welcomeOuterRing.copy(alpha = 0.18f),
@@ -493,7 +505,9 @@ fun OutloopPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color? = null,
-    contentColor: Color? = null
+    contentColor: Color? = null,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null
 ) {
     val colors = OutloopTheme.colors
     val haptic = rememberOutloopHaptic()
@@ -518,11 +532,27 @@ fun OutloopPrimaryButton(
             .fillMaxWidth()
             .heightIn(min = OutloopMetrics.ButtonMinHeight)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -531,7 +561,9 @@ fun OutloopSecondaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null
 ) {
     val colors = OutloopTheme.colors
     val haptic = rememberOutloopHaptic()
@@ -555,11 +587,27 @@ fun OutloopSecondaryButton(
             .fillMaxWidth()
             .heightIn(min = OutloopMetrics.ButtonMinHeight)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -568,7 +616,8 @@ fun OutloopTextButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color? = null
+    color: Color? = null,
+    leadingIcon: ImageVector? = null
 ) {
     val colors = OutloopTheme.colors
     val haptic = rememberOutloopHaptic()
@@ -580,10 +629,20 @@ fun OutloopTextButton(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = modifier.heightIn(min = OutloopMetrics.ButtonMinHeight)
     ) {
+        val tint = color ?: colors.textAction
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
-            color = color ?: colors.textAction
+            color = tint
         )
     }
 }
@@ -1105,6 +1164,7 @@ fun OutloopListNavRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
     valueText: String? = null,
     titleColor: Color? = null,
     trailingBadge: (@Composable RowScope.() -> Unit)? = null
@@ -1117,8 +1177,16 @@ fun OutloopListNavRow(
             .clickable(onClick = onClick)
             .padding(horizontal = OutloopMetrics.ListRowPaddingHorizontal, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = titleColor ?: colors.primaryTint,
+                modifier = Modifier.size(19.dp)
+            )
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),

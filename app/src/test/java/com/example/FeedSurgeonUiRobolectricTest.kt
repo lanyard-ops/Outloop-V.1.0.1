@@ -78,10 +78,17 @@ class FeedSurgeonUiRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Make room for what matters.").assertIsDisplayed()
+        composeRule.onNodeWithTag("welcome_features_list").assertIsDisplayed()
+        composeRule.onNodeWithText("Pause short feeds").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Keep your apps").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Private on your phone").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Not now").assertDoesNotExist()
+        composeRule.onNodeWithText("Not now leaves protection off until you turn it on.").assertDoesNotExist()
         composeRule.onNodeWithTag("onboarding_get_started").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Here\u2019s exactly what Outloop can see.").assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_decline").assertIsDisplayed()
         composeRule.onNodeWithTag("onboarding_agree").performClick()
         composeRule.waitForIdle()
 
@@ -91,7 +98,22 @@ class FeedSurgeonUiRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Recommended").assertIsDisplayed()
-        composeRule.onNodeWithTag("onboarding_mode_back").performClick()
+        composeRule.onNodeWithTag("onboarding_preview_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("YouTube \u00B7 Shorts").assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_preview_return").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_preview_allow").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_preview_snooze").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_preview_return").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("simulation_backdrop_badge").assertIsDisplayed()
+        composeRule.onNodeWithTag("simulation_pause_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("sim_return_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("onboarding_mode_back").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(InterventionMode.BACK, selectedMode)
 
@@ -99,7 +121,9 @@ class FeedSurgeonUiRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Waiting for permission").assertIsDisplayed()
+        composeRule.onNodeWithTag("onboarding_why_button").assertIsDisplayed()
         composeRule.onNodeWithTag("onboarding_open_settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue without protection").assertDoesNotExist()
     }
 
     @Test
@@ -131,7 +155,6 @@ class FeedSurgeonUiRobolectricTest {
                     onPauseForMinutes = {},
                     onGlobalBreakExpired = { resumed = true },
                     onAppSnoozeExpired = {},
-                    onRefreshBlockersClick = {},
                     onAppClick = {},
                     onToggleApp = { _, _ -> },
                     onShowEstimateToast = {}
@@ -170,7 +193,6 @@ class FeedSurgeonUiRobolectricTest {
                     onPauseForMinutes = {},
                     onGlobalBreakExpired = {},
                     onAppSnoozeExpired = {},
-                    onRefreshBlockersClick = {},
                     onAppClick = {},
                     onToggleApp = { _, _ -> },
                     onShowEstimateToast = {}
@@ -213,8 +235,12 @@ class FeedSurgeonUiRobolectricTest {
 
         composeRule.onNodeWithTag("detail_preview_button").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("simulation_backdrop_badge").assertIsDisplayed()
         composeRule.onNodeWithTag("simulation_pause_dialog").assertIsDisplayed()
         composeRule.onNodeWithText("Take a moment.").assertIsDisplayed()
+        composeRule.onNodeWithTag("sim_return_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("sim_allow_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("sim_snooze_button").assertIsDisplayed()
     }
 
     @Test
@@ -277,6 +303,32 @@ class FeedSurgeonUiRobolectricTest {
         composeRule.onNodeWithText("30 days").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("You paused before entering 72 feeds.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `insights screen empty state renders tips and triggers manage apps shortcut`() {
+        var openedManageApps = false
+        composeRule.setContent {
+            FeedSurgeonTheme {
+                InsightsScreen(
+                    uiState = MainUiState(
+                        isInitialLoading = false,
+                        todayCutsCount = 0,
+                        weeklyCutsCount = 0,
+                        thirtyDayCutsCount = 0
+                    ),
+                    onManageAppsClick = { openedManageApps = true }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("insights_empty_state").assertIsDisplayed()
+        composeRule.onNodeWithText("Your calm space starts here").assertIsDisplayed()
+        composeRule.onNodeWithText("Pick apps to watch").assertIsDisplayed()
+        composeRule.onNodeWithText("Only real pauses count").assertIsDisplayed()
+        composeRule.onNodeWithTag("insights_empty_manage_apps").performScrollTo().performClick()
+        assertTrue(openedManageApps)
     }
 
     @Test
@@ -343,8 +395,6 @@ class FeedSurgeonUiRobolectricTest {
                         lastInterventionOutcomeSummary = "Completed, you went back"
                     ),
                     onRefreshHealth = {},
-                    onCheckRulesNow = {},
-                    onSetAutoUpdateRules = {},
                     onSetEventCaptureEnabled = {},
                     onShareEventLog = {},
                     onClearEventLog = {},
@@ -355,6 +405,7 @@ class FeedSurgeonUiRobolectricTest {
         }
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText("Connection & health").assertIsDisplayed()
         composeRule.onNodeWithText("v2026.11.18").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Everything looks connected").performScrollTo().assertIsDisplayed()
     }
@@ -447,7 +498,6 @@ class FeedSurgeonUiRobolectricTest {
                     onPauseForMinutes = {},
                     onGlobalBreakExpired = {},
                     onAppSnoozeExpired = {},
-                    onRefreshBlockersClick = {},
                     onAppClick = {},
                     onToggleApp = { _, _ -> },
                     onShowEstimateToast = {},

@@ -137,7 +137,6 @@ fun FeedSurgeonRoot(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshAccessibilityStatus(context)
         viewModel.refreshInstalledApps(context)
-        viewModel.triggerAutoSyncIfNeeded()
     }
 
     LaunchedEffect(uiState.recentToast?.eventId) {
@@ -174,8 +173,6 @@ fun FeedSurgeonRoot(
             onPauseForMinutes = viewModel::pauseGloballyForMinutes,
             onGlobalBreakExpired = viewModel::resumeGlobalProtection,
             onAppSnoozeExpired = viewModel::resumeFromSnooze,
-            onRefreshBlockersClick = viewModel::updateRemoteRules,
-            onSetAutoUpdateRules = viewModel::setAutoUpdateRules,
             onSetEventCaptureEnabled = viewModel::setEventCaptureEnabled,
             onClearEventLog = viewModel::clearEventLog,
             onShareEventLog = {
@@ -225,8 +222,6 @@ fun OutloopNavigationHost(
     onPauseForMinutes: (Int) -> Unit = {},
     onGlobalBreakExpired: () -> Unit = {},
     onAppSnoozeExpired: (String) -> Unit = {},
-    onRefreshBlockersClick: () -> Unit = {},
-    onSetAutoUpdateRules: (Boolean) -> Unit = {},
     onSetEventCaptureEnabled: (Boolean) -> Unit = {},
     onClearEventLog: () -> Unit = {},
     onShareEventLog: () -> Unit = {},
@@ -258,11 +253,6 @@ fun OutloopNavigationHost(
         if (uiToastMessage != null) {
             delay(2800L)
             uiToastMessage = null
-        }
-    }
-    LaunchedEffect(uiState.syncStatusMessage) {
-        if (!uiState.syncStatusMessage.isNullOrBlank()) {
-            uiToastMessage = uiState.syncStatusMessage
         }
     }
 
@@ -466,7 +456,6 @@ fun OutloopNavigationHost(
                                             onPauseForMinutes = onPauseForMinutes,
                                             onGlobalBreakExpired = onGlobalBreakExpired,
                                             onAppSnoozeExpired = onAppSnoozeExpired,
-                                            onRefreshBlockersClick = onRefreshBlockersClick,
                                             onAppClick = { pkg ->
                                                 navController.navigate(Routes.appDetail(pkg))
                                             },
@@ -483,6 +472,9 @@ fun OutloopNavigationHost(
                                     CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                                         InsightsScreen(
                                             uiState = uiState,
+                                            onManageAppsClick = {
+                                                navController.navigate(Routes.MANAGE_APPS)
+                                            },
                                             bottomContentPadding = bottomContentPadding
                                         )
                                     }
@@ -547,8 +539,6 @@ fun OutloopNavigationHost(
                                         DiagnosticsScreen(
                                             uiState = uiState,
                                             onRefreshHealth = onRefreshProtectionHealth,
-                                            onCheckRulesNow = onRefreshBlockersClick,
-                                            onSetAutoUpdateRules = onSetAutoUpdateRules,
                                             onSetEventCaptureEnabled = onSetEventCaptureEnabled,
                                             onShareEventLog = onShareEventLog,
                                             onClearEventLog = onClearEventLog,

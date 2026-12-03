@@ -17,8 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,8 +55,6 @@ import com.example.ui.theme.OutloopTheme
 fun DiagnosticsScreen(
     uiState: MainUiState,
     onRefreshHealth: () -> Unit,
-    onCheckRulesNow: () -> Unit,
-    onSetAutoUpdateRules: (Boolean) -> Unit,
     onSetEventCaptureEnabled: (Boolean) -> Unit,
     onShareEventLog: () -> Unit,
     onClearEventLog: () -> Unit,
@@ -66,8 +68,8 @@ fun DiagnosticsScreen(
 
     val accessibilityStatusLabel = when {
         uiState.isAccessibilityEnabled && uiState.isServiceConnected -> "Connected"
-        uiState.isAccessibilityEnabled -> "Enabled, waiting for binding"
-        else -> "Not enabled"
+        uiState.isAccessibilityEnabled -> "Enabled, waiting to start"
+        else -> "Off"
     }
 
     val lastConnectionLabel = when {
@@ -83,20 +85,9 @@ fun DiagnosticsScreen(
         ProtectionStatus.OPERATIONAL -> "Active"
         ProtectionStatus.PAUSED -> "Paused"
         ProtectionStatus.QUIET_HOURS -> "Quiet hours"
-        ProtectionStatus.NO_APPS_ACTIVE -> "No apps selected"
-        ProtectionStatus.SERVICE_DISCONNECTED -> "Disconnected"
-        ProtectionStatus.PERMISSION_NEEDED -> "Not configured"
-    }
-
-    val lastRulesCheckLabel = if (uiState.preferences.lastRulesetCheckMs > 0L) {
-        val minsAgo = ((nowMs - uiState.preferences.lastRulesetCheckMs) / 60_000L).coerceAtLeast(0L)
-        when {
-            minsAgo == 0L -> "Just now"
-            minsAgo < 60L -> "$minsAgo min ago"
-            else -> "${minsAgo / 60L} h ago"
-        }
-    } else {
-        "Bundled cache"
+        ProtectionStatus.NO_APPS_ACTIVE -> "No apps picked"
+        ProtectionStatus.SERVICE_DISCONNECTED -> "Waiting"
+        ProtectionStatus.PERMISSION_NEEDED -> "Setup needed"
     }
 
     val quietHoursSummary = if (uiState.preferences.quietHoursEnabled) {
@@ -109,30 +100,26 @@ fun DiagnosticsScreen(
         onBack = onBack,
         bottomBar = {
             OutloopPrimaryButton(
-                text = "Check again",
+                text = "Recheck",
+                leadingIcon = Icons.Rounded.Refresh,
                 onClick = {
                     onRefreshHealth()
                     val msg = when {
                         uiState.isAccessibilityEnabled && uiState.isServiceConnected ->
-                            "Service connected."
+                            "Outloop is connected."
                         uiState.isAccessibilityEnabled ->
-                            "Accessibility enabled, waiting for Android binding."
+                            "Permission is on, waiting for Android to start Outloop."
                         else ->
-                            "Still waiting for Accessibility permission."
+                            "Still waiting for Android permission."
                     }
                     onShowToast(msg)
                 }
-            )
-            OutloopSecondaryButton(
-                text = if (uiState.isSyncingRules) "Checking feed rules\u2026" else "Check feed rules now",
-                onClick = onCheckRulesNow,
-                enabled = !uiState.isSyncingRules
             )
         }
     ) {
         OutloopStaggeredEntrance(index = 0) {
             Text(
-                text = "Diagnostics",
+                text = "Connection & health",
                 style = MaterialTheme.typography.displayLarge,
                 color = colors.ink
             )
@@ -143,30 +130,31 @@ fun DiagnosticsScreen(
                 cornerRadius = OutloopMetrics.CardCornerRadius,
                 contentPadding = PaddingValues(0.dp)
             ) {
-                DiagnosticRow("Accessibility service", accessibilityStatusLabel)
+                DiagnosticRow("Background helper", accessibilityStatusLabel)
                 OutloopHairlineDivider()
-                DiagnosticRow("Last connection", lastConnectionLabel)
+                DiagnosticRow("Last active", lastConnectionLabel)
                 OutloopHairlineDivider()
-                DiagnosticRow("Protected apps", uiState.activeInstalledCount.toString())
+                DiagnosticRow("Watched apps", uiState.activeInstalledCount.toString())
                 OutloopHairlineDivider()
-                DiagnosticRow("Protection", protectionLabel)
+                DiagnosticRow("Status", protectionLabel)
                 OutloopHairlineDivider()
-                DiagnosticRow("Foreground monitor", uiState.foregroundAppSummary)
+                DiagnosticRow("Open app", uiState.foregroundAppSummary)
                 OutloopHairlineDivider()
-                DiagnosticRow("Last detection", uiState.lastDetectionSummary)
+                DiagnosticRow("Last spotted", uiState.lastDetectionSummary)
                 OutloopHairlineDivider()
-                DiagnosticRow("Last intervention", uiState.lastInterventionOutcomeSummary)
+                DiagnosticRow("Last choice", uiState.lastInterventionOutcomeSummary)
                 OutloopHairlineDivider()
                 DiagnosticRow(
-                    "Battery optimization",
-                    if (uiState.isBatteryOptimizationIgnored) "Unrestricted" else "Restricted"
+                    "Battery saver",
+                    if (uiState.isBatteryOptimizationIgnored) "Allowed" else "Limited"
                 )
                 OutloopHairlineDivider()
                 DiagnosticRow("Quiet hours", quietHoursSummary)
                 OutloopHairlineDivider()
-                DiagnosticRow("Ruleset version", uiState.preferences.rulesetVersion)
-                OutloopHairlineDivider()
-                DiagnosticRow("Last rules check", lastRulesCheckLabel)
+                DiagnosticRow(
+                    "Rules version",
+                    uiState.preferences.rulesetVersion.ifBlank { AppPreferences.DEFAULT_RULESET_VERSION }
+                )
                 OutloopHairlineDivider()
                 DiagnosticRow("App version", BuildConfig.VERSION_NAME)
             }
@@ -178,18 +166,18 @@ fun DiagnosticsScreen(
                     tone = StatusBannerTone.SUCCESS,
                     icon = Icons.Rounded.CheckCircleOutline,
                     title = "Everything looks connected",
-                    body = "Android reports an active Accessibility service connection."
+                    body = "Android reports that Outloop is running normally."
                 )
             } else {
                 OutloopStatusBannerCard(
                     tone = StatusBannerTone.WARNING,
                     icon = Icons.Outlined.WarningAmber,
                     title = if (uiState.isAccessibilityEnabled) {
-                        "Service waiting to bind"
+                        "Waiting to start"
                     } else {
                         "Setup isn\u2019t finished"
                     },
-                    body = "Turn on Outloop in Android\u2019s Accessibility settings, then check again."
+                    body = "Turn on Outloop in Android Settings, then tap Recheck."
                 )
             }
         }
@@ -197,7 +185,8 @@ fun DiagnosticsScreen(
         if (!uiState.isBatteryOptimizationIgnored) {
             OutloopStaggeredEntrance(index = 2) {
                 OutloopSecondaryButton(
-                    text = "Allow unrestricted background activity",
+                    text = "Allow background",
+                    leadingIcon = Icons.Outlined.BatteryChargingFull,
                     onClick = {
                         runCatching {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -222,7 +211,7 @@ fun DiagnosticsScreen(
 
         OutloopStaggeredEntrance(index = 3) {
             Column(verticalArrangement = Arrangement.spacedBy(OutloopMetrics.ItemSpacing)) {
-                OutloopSectionHeader(text = "Feed rules & logging")
+                OutloopSectionHeader(text = "Activity log")
                 OutloopTonalCard(
                     cornerRadius = OutloopMetrics.CardCornerRadius,
                     contentPadding = PaddingValues(0.dp)
@@ -235,34 +224,14 @@ fun DiagnosticsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "Auto-update feed rules",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.ink
-                        )
-                        OutloopSwitch(
-                            checked = uiState.preferences.autoUpdateRules,
-                            onCheckedChange = onSetAutoUpdateRules,
-                            contentDescription = "Auto-update feed rules"
-                        )
-                    }
-                    OutloopHairlineDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = OutloopMetrics.NavRowMinHeight)
-                            .padding(horizontal = OutloopMetrics.ListRowPaddingHorizontal, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Troubleshooting log",
+                                text = "Save activity log",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.ink
                             )
                             Text(
-                                text = "Keeps technical screen IDs locally.",
+                                text = "Keeps app and tab events on this phone.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.secondaryInk
                             )
@@ -270,7 +239,7 @@ fun DiagnosticsScreen(
                         OutloopSwitch(
                             checked = uiState.preferences.eventCaptureEnabled,
                             onCheckedChange = onSetEventCaptureEnabled,
-                            contentDescription = "Troubleshooting log"
+                            contentDescription = "Save activity log"
                         )
                     }
                 }
@@ -284,7 +253,7 @@ fun DiagnosticsScreen(
                     contentPadding = OutloopMetrics.CompactCardPadding
                 ) {
                     Text(
-                        text = "Local event log (${uiState.eventLogSizeBytes} bytes)",
+                        text = "Saved activity (${uiState.eventLogSizeBytes} bytes)",
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.secondaryInk
                     )
@@ -300,13 +269,15 @@ fun DiagnosticsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(modifier = Modifier.weight(1f)) {
                             OutloopSecondaryButton(
-                                text = "Share log",
+                                text = "Share",
+                                leadingIcon = Icons.Outlined.Share,
                                 onClick = onShareEventLog
                             )
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             OutloopSecondaryButton(
-                                text = "Clear log",
+                                text = "Clear",
+                                leadingIcon = Icons.Outlined.DeleteOutline,
                                 onClick = onClearEventLog
                             )
                         }
@@ -316,7 +287,7 @@ fun DiagnosticsScreen(
         }
 
         Text(
-            text = "Raw screen content is never shown or transmitted.",
+            text = "Your messages and videos are never viewed or sent anywhere.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.secondaryInk
         )

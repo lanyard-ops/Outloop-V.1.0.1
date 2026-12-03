@@ -9,11 +9,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
-import androidx.work.ListenableWorker
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
-import androidx.work.testing.TestListenableWorkerBuilder
-import androidx.work.testing.WorkManagerTestInitHelper
 import android.view.accessibility.AccessibilityEvent
 import com.example.data.repository.DiagnosticsBridge
 import com.example.service.OutloopService
@@ -33,7 +28,6 @@ import com.example.data.repository.BackupRestoreResult
 import com.example.data.repository.InterventionRepository
 import com.example.data.repository.LocalBackupManager
 import com.example.data.repository.RulesetRepository
-import com.example.data.repository.RulesetSyncResult
 import com.example.service.AccessibilityEventLogger
 import com.example.service.ForegroundProtectionNotifier
 import com.example.service.InstalledAppDetector
@@ -43,7 +37,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.example.ui.MainUiState
 import com.example.ui.MainViewModel
-import com.example.worker.RulesetSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -53,11 +46,6 @@ import kotlinx.coroutines.test.runTest
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -122,7 +110,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `ruleset repository parses all five bundled apps and seeds local cache`() = runTest {
+    fun `ruleset repository parses all five bundled apps and applies bundled ruleset`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = FeedSurgeonDatabase.getInstance(context)
         val settings = SettingsDataStore(context)
@@ -135,29 +123,9 @@ class ExampleRobolectricTest {
         assertTrue(packages.containsAll(FeedSurgeonDatabase.BUILT_IN_PACKAGE_NAMES))
         assertEquals(5, packages.size)
 
-        val cacheFile = File(context.filesDir, "ruleset_cache.json")
-        cacheFile.delete()
-        repo.ensureLocalCacheSeeded()
-        assertTrue(cacheFile.exists())
-        val cachedParsed = repo.parseAndValidate(cacheFile.readText())
-        assertNotNull(cachedParsed)
-        assertEquals(5, cachedParsed!!.apps.size)
-    }
-
-    @Test
-    fun `autoSyncIfDue uses local cache when autoUpdateRules is disabled`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val db = FeedSurgeonDatabase.getInstance(context)
-        val settings = SettingsDataStore(context)
-        settings.setAutoUpdateRules(false)
-        val repo = RulesetRepository(context, db.feedSurgeonDao(), settings)
-
-        repo.ensureLocalCacheSeeded()
-        val result = repo.autoSyncIfDue(force = false)
-        assertTrue(result is RulesetSyncResult.Success)
-        val success = result as RulesetSyncResult.Success
-        assertTrue(success.fromLocalCache)
-        assertEquals(5, success.updatedApps)
+        repo.ensureBundledRulesApplied()
+        assertEquals(AppPreferences.DEFAULT_RULESET_VERSION, settings.preferencesFlow.first().rulesetVersion)
+        assertEquals(5, db.feedSurgeonDao().getAllRulesSnapshot().size)
     }
 
     @Test
@@ -219,25 +187,6 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `ruleset sync worker handles autoUpdateRules disabled cleanly`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        WorkManagerTestInitHelper.initializeTestWorkManager(context)
-        val settings = SettingsDataStore(context)
-        settings.setAutoUpdateRules(false)
-
-        RulesetSyncWorker.schedulePeriodicSync(context)
-        val infos = WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWork(RulesetSyncWorker.UNIQUE_PERIODIC_WORK_NAME)
-            .get()
-        assertEquals(1, infos.size)
-        assertEquals(WorkInfo.State.ENQUEUED, infos.first().state)
-
-        val worker = TestListenableWorkerBuilder<RulesetSyncWorker>(context).build()
-        val result = worker.doWork()
-        assertTrue(result is ListenableWorker.Result.Success)
-    }
-
-    @Test
     fun `foreground protection notifier builds ongoing silent notification`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val notification = ForegroundProtectionNotifier.buildNotification(context, 3)
@@ -250,84 +199,6 @@ class ExampleRobolectricTest {
             "Guarding 3 selected apps on your device",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         )
-    }
-
-    @Test
-    fun `ruleset repository verifies gist etag via HEAD before downloading full ruleset`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val db = FeedSurgeonDatabase.getInstance(context)
-        val settings = SettingsDataStore(context)
-        settings.saveFetchedRuleset(
-            version = AppPreferences.DEFAULT_RULESET_VERSION,
-            rawJson = AppPreferences.BUNDLED_RULESET_JSON,
-            checkedAtMs = 1L,
-            etag = "\"abc123etag\""
-        )
-
-        val seenMethods = mutableListOf<String>()
-        val mockClient = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val req = chain.request()
-                seenMethods += req.method
-                if (req.method == "HEAD") {
-                    Response.Builder()
-                        .request(req)
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(200)
-                        .message("OK")
-                        .header("ETag", "\"abc123etag\"")
-                        .body("".toResponseBody("application/json".toMediaType()))
-                        .build()
-                } else {
-                    throw AssertionError("Unexpected GET request when HEAD ETag matched")
-                }
-            }
-            .build()
-
-        val repo = RulesetRepository(context, db.feedSurgeonDao(), settings, okHttpClient = mockClient)
-        repo.ensureLocalCacheSeeded()
-        settings.saveFetchedRuleset(
-            version = AppPreferences.DEFAULT_RULESET_VERSION,
-            rawJson = AppPreferences.BUNDLED_RULESET_JSON,
-            checkedAtMs = 1L,
-            etag = "\"abc123etag\""
-        )
-        val result = repo.syncFromRemoteOrFallback()
-
-        assertTrue(result is RulesetSyncResult.Success)
-        val success = result as RulesetSyncResult.Success
-        assertTrue(success.etagUnchanged)
-        assertTrue(success.fromLocalCache)
-        assertEquals(listOf("HEAD"), seenMethods)
-    }
-
-    @Test
-    fun `ruleset repository reverts to hardcoded json on repeated network failures`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val db = FeedSurgeonDatabase.getInstance(context)
-        val settings = SettingsDataStore(context)
-        settings.saveFetchedRuleset(
-            version = "v2099.01.01",
-            rawJson = "{corrupted_json",
-            checkedAtMs = 123L,
-            etag = "\"stale-etag\""
-        )
-        File(context.filesDir, "ruleset_cache.json").writeText("{corrupted_json")
-
-        val failingClient = OkHttpClient.Builder()
-            .addInterceptor { throw java.io.IOException("Simulated offline error") }
-            .build()
-
-        val repo = RulesetRepository(context, db.feedSurgeonDao(), settings, okHttpClient = failingClient)
-        val fallback = repo.revertToHardcodedRuleset("Repeated failures")
-
-        assertTrue(fallback is RulesetSyncResult.Success)
-        val success = fallback as RulesetSyncResult.Success
-        assertTrue(success.revertedToHardcoded)
-        assertEquals(AppPreferences.DEFAULT_RULESET_VERSION, success.version)
-        assertEquals(5, success.updatedApps)
-        assertEquals("", settings.preferencesFlow.first().rulesetEtag)
-        assertEquals(5, db.feedSurgeonDao().getAllRulesSnapshot().size)
     }
 
     @Test
@@ -579,14 +450,6 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `ruleset repository enforces trusted https endpoints`() {
-        assertTrue(RulesetRepository.isTrustedHttpsUrl(AppPreferences.DEFAULT_GIST_URL))
-        assertFalse(RulesetRepository.isTrustedHttpsUrl("http://example.com/ruleset.json"))
-        assertFalse(RulesetRepository.isTrustedHttpsUrl("https://localhost/ruleset.json"))
-        assertFalse(RulesetRepository.isTrustedHttpsUrl(""))
-    }
-
-    @Test
     fun `foreground protection notifier attaches Pause 15 min and Resume actions`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
@@ -811,9 +674,6 @@ class ExampleRobolectricTest {
 
     @Test
     fun `cold start MainActivity creates and resumes without crashing`() {
-        val app = ApplicationProvider.getApplicationContext<FeedSurgeonApp>()
-        WorkManagerTestInitHelper.initializeTestWorkManager(app)
-
         val controller = Robolectric.buildActivity(MainActivity::class.java)
             .create()
             .start()
@@ -836,7 +696,7 @@ class ExampleRobolectricTest {
     fun `foreground package monitor detects short-form app entry transient windows and exits`() {
         val rulesByPkg = FeedSurgeonDatabase.defaultBuiltInRules().associateBy { it.packageName }
         val monitor = ForegroundPackageMonitor()
-        val hostPkg = "com.suprbuild.outloop.kxmpzq"
+        val hostPkg = "com.suprbuild.outloop.beta"
 
         val launcher = monitor.onWindowStateChanged(
             packageName = "com.android.launcher3",

@@ -16,7 +16,6 @@ import com.example.data.local.TargetAppRuleEntity
 import com.example.data.model.InterventionMode
 import com.example.data.model.InterventionOutcome
 import com.example.data.repository.DiagnosticsBridge
-import com.example.worker.RulesetSyncWorker
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -80,15 +79,12 @@ class OutloopService : AccessibilityService() {
         activeInstalledRuleCount = activeRulesByPackage.keys.count { it in initialInstalled }
         ForegroundProtectionNotifier.startForegroundProtection(this, activeInstalledRuleCount)
 
-        // Schedule WorkManager periodic Gist sync directly from OutloopService lifecycle
-        runCatching { RulesetSyncWorker.schedulePeriodicSync(this) }
-
+        // Pre-apply bundled ruleset on service startup
         val hostApp = app ?: return
 
         serviceScope.launch {
             runCatching { hostApp.interventionRepository.ensureDefaultRulesSeeded() }
-            runCatching { hostApp.rulesetRepository.ensureLocalCacheSeeded() }
-            runCatching { hostApp.rulesetRepository.autoSyncIfDue(force = false) }
+            runCatching { hostApp.rulesetRepository.ensureBundledRulesApplied() }
             hostApp.interventionRepository.allRules.collectLatest { rules ->
                 allRulesByPackage = rules.associateBy { it.packageName }
                 val enabledMap = rules.filter { it.enabled }.associateBy { it.packageName }
@@ -108,13 +104,6 @@ class OutloopService : AccessibilityService() {
             hostApp.settingsDataStore.preferencesFlow.collectLatest { prefs ->
                 currentPrefs = prefs
                 refreshForegroundNotification()
-                runCatching {
-                    if (prefs.autoUpdateRules) {
-                        RulesetSyncWorker.schedulePeriodicSync(this@OutloopService)
-                    } else {
-                        RulesetSyncWorker.cancelPeriodicSync(this@OutloopService)
-                    }
-                }
             }
         }
 
@@ -371,9 +360,6 @@ class OutloopService : AccessibilityService() {
                         totalCount = rule.viewIds.size.coerceAtLeast(1),
                         outdated = shouldMarkOutdated
                     )
-                    if (shouldMarkOutdated) {
-                        hostApp.rulesetRepository.autoSyncIfDue(force = false)
-                    }
                 }
             }
         }

@@ -33,15 +33,11 @@ enum class AppearanceMode(val label: String) {
 data class AppPreferences(
     val disclosureAccepted: Boolean = false,
     val onboardingCompleted: Boolean = false,
-    val autoUpdateRules: Boolean = true,
     val eventCaptureEnabled: Boolean = false,
-    val rulesetVersion: String = DEFAULT_RULESET_VERSION,
-    val rulesetEndpointUrl: String = DEFAULT_GIST_URL,
-    val rulesetEtag: String = "",
-    val lastRulesetCheckMs: Long = 0L,
+    // Empty until the bundled ruleset has been applied for this install.
+    val rulesetVersion: String = "",
     val reclaimedSecondsPerCut: Int = 180,
     val showInterventionBanner: Boolean = true,
-    val cachedRulesetJson: String = BUNDLED_RULESET_JSON,
     val globalPauseUntilMs: Long = 0L,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
     val defaultInterventionMode: InterventionMode = InterventionMode.OVERLAY,
@@ -79,9 +75,6 @@ data class AppPreferences(
 
     companion object {
         const val DEFAULT_RULESET_VERSION = "v2026.11.18"
-        const val DEFAULT_GIST_URL =
-            "https://gist.githubusercontent.com/hey-muhaimin/1ebadd94effdba1255d42661ef218fc9/raw/ruleset.json"
-        const val AUTO_SYNC_INTERVAL_MS = 6L * 60L * 60L * 1000L
         const val DEFAULT_QUIET_START_MINUTES = 22 * 60
         const val DEFAULT_QUIET_END_MINUTES = 7 * 60
 
@@ -186,15 +179,10 @@ class SettingsDataStore(private val context: Context) {
     private object Keys {
         val DISCLOSURE_ACCEPTED = booleanPreferencesKey("disclosure_accepted")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
-        val AUTO_UPDATE_RULES = booleanPreferencesKey("auto_update_rules")
         val EVENT_CAPTURE_ENABLED = booleanPreferencesKey("event_capture_enabled")
         val RULESET_VERSION = stringPreferencesKey("ruleset_version")
-        val RULESET_ENDPOINT_URL = stringPreferencesKey("ruleset_endpoint_url")
-        val RULESET_ETAG = stringPreferencesKey("ruleset_etag")
-        val LAST_RULESET_CHECK_MS = longPreferencesKey("last_ruleset_check_ms")
         val RECLAIMED_SECONDS_PER_CUT = intPreferencesKey("reclaimed_seconds_per_cut")
         val SHOW_INTERVENTION_BANNER = booleanPreferencesKey("show_intervention_banner")
-        val CACHED_RULESET_JSON = stringPreferencesKey("cached_ruleset_json")
         val GLOBAL_PAUSE_UNTIL_MS = longPreferencesKey("global_pause_until_ms")
         val APPEARANCE_MODE = stringPreferencesKey("appearance_mode")
         val DEFAULT_INTERVENTION_MODE = stringPreferencesKey("default_intervention_mode")
@@ -213,15 +201,10 @@ class SettingsDataStore(private val context: Context) {
         AppPreferences(
             disclosureAccepted = prefs[Keys.DISCLOSURE_ACCEPTED] ?: false,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-            autoUpdateRules = prefs[Keys.AUTO_UPDATE_RULES] ?: true,
             eventCaptureEnabled = prefs[Keys.EVENT_CAPTURE_ENABLED] ?: false,
-            rulesetVersion = prefs[Keys.RULESET_VERSION] ?: AppPreferences.DEFAULT_RULESET_VERSION,
-            rulesetEndpointUrl = prefs[Keys.RULESET_ENDPOINT_URL] ?: AppPreferences.DEFAULT_GIST_URL,
-            rulesetEtag = prefs[Keys.RULESET_ETAG] ?: "",
-            lastRulesetCheckMs = prefs[Keys.LAST_RULESET_CHECK_MS] ?: 0L,
+            rulesetVersion = prefs[Keys.RULESET_VERSION] ?: "",
             reclaimedSecondsPerCut = prefs[Keys.RECLAIMED_SECONDS_PER_CUT] ?: 180,
             showInterventionBanner = prefs[Keys.SHOW_INTERVENTION_BANNER] ?: true,
-            cachedRulesetJson = prefs[Keys.CACHED_RULESET_JSON] ?: AppPreferences.BUNDLED_RULESET_JSON,
             globalPauseUntilMs = prefs[Keys.GLOBAL_PAUSE_UNTIL_MS] ?: 0L,
             appearanceMode = AppearanceMode.fromStored(prefs[Keys.APPEARANCE_MODE]),
             defaultInterventionMode = defaultMode,
@@ -243,12 +226,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.feedSurgeonDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = completed
-        }
-    }
-
-    suspend fun setAutoUpdateRules(enabled: Boolean) {
-        context.feedSurgeonDataStore.edit { prefs ->
-            prefs[Keys.AUTO_UPDATE_RULES] = enabled
         }
     }
 
@@ -325,7 +302,6 @@ class SettingsDataStore(private val context: Context) {
         reclaimedSecondsPerCut: Int,
         hapticFeedbackEnabled: Boolean,
         showInterventionBanner: Boolean,
-        autoUpdateRules: Boolean,
         quietHoursEnabled: Boolean,
         quietStartMinutes: Int,
         quietEndMinutes: Int,
@@ -337,7 +313,6 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.RECLAIMED_SECONDS_PER_CUT] = reclaimedSecondsPerCut.coerceIn(30, 600)
             prefs[Keys.HAPTIC_FEEDBACK_ENABLED] = hapticFeedbackEnabled
             prefs[Keys.SHOW_INTERVENTION_BANNER] = showInterventionBanner
-            prefs[Keys.AUTO_UPDATE_RULES] = autoUpdateRules
             prefs[Keys.QUIET_HOURS_ENABLED] = quietHoursEnabled
             prefs[Keys.QUIET_START_MINUTES] = quietStartMinutes.coerceIn(0, 1439)
             prefs[Keys.QUIET_END_MINUTES] = quietEndMinutes.coerceIn(0, 1439)
@@ -346,28 +321,9 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
-    suspend fun saveFetchedRuleset(
-        version: String,
-        rawJson: String,
-        checkedAtMs: Long,
-        etag: String? = null
-    ) {
+    suspend fun saveRulesetVersion(version: String) {
         context.feedSurgeonDataStore.edit { prefs ->
             prefs[Keys.RULESET_VERSION] = version
-            prefs[Keys.CACHED_RULESET_JSON] = rawJson
-            prefs[Keys.LAST_RULESET_CHECK_MS] = checkedAtMs
-            if (etag != null) {
-                prefs[Keys.RULESET_ETAG] = etag
-            }
-        }
-    }
-
-    suspend fun updateLastCheckedOnly(checkedAtMs: Long, etag: String? = null) {
-        context.feedSurgeonDataStore.edit { prefs ->
-            prefs[Keys.LAST_RULESET_CHECK_MS] = checkedAtMs
-            if (etag != null) {
-                prefs[Keys.RULESET_ETAG] = etag
-            }
         }
     }
 }

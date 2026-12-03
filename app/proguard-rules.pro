@@ -7,9 +7,10 @@
 -keep class com.example.MainActivity { *; }
 -keep class com.example.service.OutloopService { *; }
 -keep class com.example.service.ProtectionActionReceiver { *; }
--keep class com.example.worker.RulesetSyncWorker { *; }
 
 # Moshi reflection/codegen adapters & JSON DTOs
+# Kotlin metadata is required by KotlinJsonAdapterFactory (used as a fallback to generated adapters).
+-keep class kotlin.Metadata { *; }
 -keep class *JsonAdapter {
     public <init>(com.squareup.moshi.Moshi);
 }
@@ -27,10 +28,5 @@
 -keep @androidx.room.Entity class * { *; }
 -keepclassmembers class com.example.data.local.** { *; }
 
-# Coroutines & OkHttp safe warnings
--dontwarn okhttp3.**
--dontwarn okio.**
+# Optional annotations referenced by dependencies
 -dontwarn javax.annotation.**
--dontwarn org.conscrypt.**
--dontwarn org.bouncycastle.**
--dontwarn org.openjsse.**

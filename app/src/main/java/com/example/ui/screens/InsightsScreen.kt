@@ -3,7 +3,9 @@ package com.example.ui.screens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +15,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.PauseCircleOutline
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,8 +54,11 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.MainUiState
 import com.example.ui.components.ChartColumnData
 import com.example.ui.components.OutloopAppMonogramBadge
+import com.example.ui.components.OutloopHairlineDivider
+import com.example.ui.components.OutloopIconBadge
 import com.example.ui.components.OutloopInsightsBarChart
 import com.example.ui.components.OutloopMark
+import com.example.ui.components.OutloopSecondaryButton
 import com.example.ui.components.OutloopSegmentedControl
 import com.example.ui.components.OutloopStaggeredEntrance
 import com.example.ui.components.OutloopTabHeader
@@ -55,6 +76,7 @@ enum class InsightsRange(val label: String) {
 @Composable
 fun InsightsScreen(
     uiState: MainUiState,
+    onManageAppsClick: () -> Unit = {},
     bottomContentPadding: Dp = OutloopMetrics.BottomNavContentPadding
 ) {
     val colors = OutloopTheme.colors
@@ -147,29 +169,71 @@ fun InsightsScreen(
                 item {
                     OutloopStaggeredEntrance(index = 0) {
                         OutloopTonalCard(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 28.dp)
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("insights_empty_state"),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                OutloopMark(size = 44.dp, color = colors.primaryTint)
-                                Text(
-                                    text = if (selectedRange == InsightsRange.TODAY) {
-                                        "Nothing to interrupt today."
-                                    } else {
-                                        "Your insights will appear as you use Outloop."
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.ink,
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = "Outloop only counts feeds it actually interrupted.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondaryInk,
-                                    textAlign = TextAlign.Center
+                                InsightsEmptyIllustration()
+
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = if (selectedRange == InsightsRange.TODAY) {
+                                            "No pauses yet today"
+                                        } else {
+                                            "Your calm space starts here"
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = colors.ink,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = if (selectedRange == InsightsRange.TODAY) {
+                                            "Outloop quietly steps in when a watched short-video feed opens."
+                                        } else {
+                                            "Once Outloop pauses a short-video feed, your rhythm and saved time appear here."
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.secondaryInk,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                val tipsShape = RoundedCornerShape(OutloopMetrics.SubCardCornerRadius)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(tipsShape)
+                                        .background(colors.surfaceSubtle)
+                                        .border(1.dp, colors.hairlineBorder, tipsShape)
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    InsightsEmptyTipRow(
+                                        icon = Icons.Outlined.Apps,
+                                        title = "Pick apps to watch",
+                                        body = "Choose which apps get a gentle pause."
+                                    )
+                                    OutloopHairlineDivider()
+                                    InsightsEmptyTipRow(
+                                        icon = Icons.Outlined.CheckCircle,
+                                        title = "Only real pauses count",
+                                        body = "Messages and regular browsing aren\u2019t counted."
+                                    )
+                                }
+
+                                OutloopSecondaryButton(
+                                    text = "Manage apps",
+                                    leadingIcon = Icons.Outlined.Apps,
+                                    onClick = onManageAppsClick,
+                                    modifier = Modifier.testTag("insights_empty_manage_apps")
                                 )
                             }
                         }
@@ -192,12 +256,12 @@ fun InsightsScreen(
                             ) {
                                 InsightMetricTile(
                                     value = totalCount.toString(),
-                                    label = "feeds interrupted",
+                                    label = "feeds paused",
                                     modifier = Modifier.weight(1f)
                                 )
                                 InsightMetricTile(
                                     value = reclaimedText,
-                                    label = "est. time reclaimed",
+                                    label = "est. time saved",
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -213,7 +277,7 @@ fun InsightsScreen(
                                 )
                                 InsightMetricTile(
                                     value = topAppName,
-                                    label = "most interrupted",
+                                    label = "top app",
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -226,7 +290,7 @@ fun InsightsScreen(
                     OutloopStaggeredEntrance(index = 1) {
                         OutloopTonalCard(contentPadding = OutloopMetrics.CardPadding) {
                             Text(
-                                text = "Feeds interrupted",
+                                text = "Feeds paused",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.ink
                             )
@@ -318,7 +382,7 @@ fun InsightsScreen(
 
                 item {
                     Text(
-                        text = "Estimated from confirmed exits, not measured screen time.",
+                        text = "Estimated from confirmed pauses, not tracked screen time.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.secondaryInk,
                         textAlign = TextAlign.Center,
@@ -326,6 +390,97 @@ fun InsightsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InsightsEmptyIllustration() {
+    val colors = OutloopTheme.colors
+    Box(
+        modifier = Modifier.size(96.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(colors.recommendedChipBg.copy(alpha = 0.72f), Color.Transparent),
+                    center = center,
+                    radius = size.minDimension * 0.50f
+                ),
+                radius = size.minDimension * 0.50f,
+                center = center
+            )
+            val arcR = size.minDimension * 0.43f
+            drawArc(
+                color = colors.primaryTint.copy(alpha = 0.22f),
+                startAngle = -27f,
+                sweepAngle = -324f,
+                useCenter = false,
+                topLeft = Offset(center.x - arcR, center.y - arcR),
+                size = Size(arcR * 2f, arcR * 2f),
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceSubtle)
+                .border(1.dp, colors.hairlineBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            OutloopMark(size = 34.dp, color = colors.primaryTint)
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = (-6).dp, y = (-6).dp)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceElevated)
+                .border(1.dp, colors.hairlineBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PauseCircleOutline,
+                contentDescription = null,
+                tint = colors.primaryTint,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun InsightsEmptyTipRow(
+    icon: ImageVector,
+    title: String,
+    body: String
+) {
+    val colors = OutloopTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutloopIconBadge(
+            icon = icon,
+            size = 34.dp,
+            cornerRadius = 10.dp
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.ink
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryInk
+            )
         }
     }
 }

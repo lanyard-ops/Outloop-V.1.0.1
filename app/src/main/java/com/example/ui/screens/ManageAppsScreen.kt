@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +93,11 @@ fun ManageAppsScreen(
     OutloopSubScreenScaffold(
         onBack = onBack,
         bottomBar = {
-            OutloopPrimaryButton(text = "Done", onClick = onBack)
+            OutloopPrimaryButton(
+                text = "Done",
+                leadingIcon = Icons.Rounded.Check,
+                onClick = onBack
+            )
         }
     ) {
         OutloopStaggeredEntrance(index = 0) {
@@ -102,7 +108,7 @@ fun ManageAppsScreen(
                     color = colors.ink
                 )
                 Text(
-                    text = "Choose where Outloop steps in, or add a custom app rule.",
+                    text = "Choose where Outloop steps in, or add another app.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.secondaryInk
                 )
@@ -195,7 +201,8 @@ fun ManageAppsScreen(
 
         OutloopStaggeredEntrance(index = 2) {
             OutloopSecondaryButton(
-                text = "Add custom app",
+                text = "Add app",
+                leadingIcon = Icons.Rounded.Add,
                 onClick = { showAddCustomSheet = true },
                 modifier = Modifier.testTag("manage_apps_add_custom")
             )
@@ -293,7 +300,7 @@ private fun AddCustomAppSheet(
     var validationError by rememberSaveable { mutableStateOf<String?>(null) }
 
     OutloopModalSheet(
-        title = "Add custom app",
+        title = "Add an app",
         onDismiss = onDismiss
     ) {
         if (candidateApps.isNotEmpty()) {
@@ -351,7 +358,7 @@ private fun AddCustomAppSheet(
                 packageName = it
                 validationError = null
             },
-            label = { Text("Package name (e.g. com.app.video)") },
+            label = { Text("App ID (e.g. com.app.video)") },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -402,7 +409,7 @@ private fun AddCustomAppSheet(
                 tabFallbackLabel = it
                 validationError = null
             },
-            label = { Text("Tab description fallback (e.g. Shorts)") },
+            label = { Text("Tab name (e.g. Shorts)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -413,7 +420,7 @@ private fun AddCustomAppSheet(
                 rawViewIds = it
                 validationError = null
             },
-            label = { Text("View IDs (comma separated, optional)") },
+            label = { Text("Screen element IDs (optional)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -438,7 +445,8 @@ private fun AddCustomAppSheet(
 
         Spacer(modifier = Modifier.height(2.dp))
         OutloopPrimaryButton(
-            text = "Save custom rule",
+            text = "Save app",
+            leadingIcon = Icons.Rounded.Check,
             onClick = {
                 val cleanPkg = packageName.trim()
                 val cleanName = displayName.trim()
@@ -449,9 +457,9 @@ private fun AddCustomAppSheet(
                 val cleanTab = tabFallbackLabel.trim().ifEmpty { cleanFeed }
                 when {
                     cleanPkg.isEmpty() || '.' !in cleanPkg ->
-                        validationError = "Enter a valid Android package name (e.g. com.example.app)."
+                        validationError = "Enter a valid app ID (e.g. com.example.app)."
                     cleanName.isEmpty() ->
-                        validationError = "Enter a display name for the app."
+                        validationError = "Enter a name for the app."
                     cleanFeed.isEmpty() ->
                         validationError = "Enter the feed name (e.g. Shorts, Reels, Watch)."
                     else ->

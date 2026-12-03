@@ -21,7 +21,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,19 +44,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PauseCircleOutline
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -89,9 +98,11 @@ import com.example.ui.components.OutloopHairlineDivider
 import com.example.ui.components.OutloopIconBadge
 import com.example.ui.components.OutloopMark
 import com.example.ui.components.OutloopModalSheet
+import com.example.ui.components.OutloopPauseOverlayCard
 import com.example.ui.components.OutloopPrimaryButton
 import com.example.ui.components.OutloopRadioOptionCard
 import com.example.ui.components.OutloopSecondaryButton
+import com.example.ui.components.OutloopSimulatedFeedBackdrop
 import com.example.ui.components.OutloopSimulationOverlay
 import com.example.ui.components.OutloopStaggeredEntrance
 import com.example.ui.components.OutloopStatusBannerCard
@@ -103,7 +114,6 @@ import com.example.ui.components.OutloopTonalCard
 import com.example.ui.components.OutloopWelcomeArtwork
 import com.example.ui.components.PillTone
 import com.example.ui.components.StatusBannerTone
-import com.example.ui.components.outloopPressScale
 import com.example.ui.theme.OutloopMetrics
 import com.example.ui.theme.OutloopTheme
 import kotlinx.coroutines.delay
@@ -149,6 +159,14 @@ fun OnboardingScreen(
     var showWhySheet by rememberSaveable { mutableStateOf(false) }
     var showSimulationOverlay by rememberSaveable { mutableStateOf(false) }
     var simulationFeedback by remember { mutableStateOf<String?>(null) }
+
+    val sampleRule = remember(rules, installedPackages) {
+        rules.firstOrNull { it.enabled && (it.packageName in installedPackages || !it.isBuiltIn) }
+            ?: rules.firstOrNull { it.enabled }
+            ?: rules.firstOrNull()
+    }
+    val sampleAppName = sampleRule?.displayName ?: "Instagram"
+    val sampleFeedLabel = sampleRule?.feedLabel ?: "Reels"
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -274,10 +292,14 @@ fun OnboardingScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(colors.welcomeHero),
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(colors.welcomeHeroTop, colors.welcomeHeroBottom)
+                            )
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Upper 40% hero fold with compact wordmark and breathing open-loop mark
+                    // Upper deep sage glass hero fold with compact wordmark and breathing loop
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -287,7 +309,7 @@ fun OnboardingScreen(
                         OutloopWelcomeArtwork(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(top = 36.dp, bottom = 8.dp)
+                                .padding(top = 30.dp, bottom = 4.dp)
                         )
 
                         Row(
@@ -295,7 +317,7 @@ fun OnboardingScreen(
                                 .align(Alignment.TopStart)
                                 .padding(
                                     horizontal = OutloopMetrics.ScreenHorizontalPadding,
-                                    vertical = 12.dp
+                                    vertical = 10.dp
                                 ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -309,7 +331,7 @@ fun OnboardingScreen(
                         }
                     }
 
-                    // Lower 60% crisp tonal copy fold aligned directly with all other screens
+                    // Lower frosted cream glass sheet with headline, 3 icon features, and pinned action button
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -325,61 +347,85 @@ fun OnboardingScreen(
                                 .fillMaxSize()
                                 .widthIn(max = OutloopMetrics.MaxContentWidth)
                                 .clip(sheetShape)
-                                .background(colors.sheetSurface)
-                                .border(1.dp, colors.hairlineBorder, sheetShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            colors.welcomeGlassSheetTop,
+                                            colors.welcomeGlassSheetBottom
+                                        )
+                                    )
+                                )
+                                .border(1.dp, colors.welcomeGlassBorder, sheetShape)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
-                                .verticalScroll(rememberScrollState())
                                 .padding(
                                     horizontal = OutloopMetrics.ScreenHorizontalPadding,
-                                    vertical = 20.dp
+                                    vertical = 16.dp
                                 ),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            OutloopStaggeredEntrance(index = 0) {
-                                Column(verticalArrangement = Arrangement.spacedBy(OutloopMetrics.ItemSpacing)) {
-                                    Text(
-                                        text = "Keep your apps. Reclaim your attention.",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = colors.textAction
-                                    )
-                                    Text(
-                                        text = "Make room for what matters.",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        color = colors.ink
-                                    )
-                                    Text(
-                                        text = "Stay connected to the apps you need without getting pulled into feeds you didn\u2019t come for.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = colors.secondaryInk
-                                    )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                OutloopStaggeredEntrance(index = 0) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = "Keep your apps. Reclaim your attention.",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = colors.textAction
+                                        )
+                                        Text(
+                                            text = "Make room for what matters.",
+                                            style = MaterialTheme.typography.headlineLarge,
+                                            color = colors.ink
+                                        )
+                                        Text(
+                                            text = "Pause endless short-video feeds without deleting the apps you rely on.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.secondaryInk
+                                        )
+                                    }
+                                }
+
+                                OutloopStaggeredEntrance(index = 1) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("welcome_features_list"),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        WelcomeFeatureRow(
+                                            icon = Icons.Outlined.PauseCircleOutline,
+                                            title = "Pause short feeds",
+                                            body = "Steps in before Reels or Shorts pull you in."
+                                        )
+                                        WelcomeFeatureRow(
+                                            icon = Icons.Outlined.Apps,
+                                            title = "Keep your apps",
+                                            body = "Messages and subscriptions stay open."
+                                        )
+                                        WelcomeFeatureRow(
+                                            icon = Icons.Outlined.Lock,
+                                            title = "Private on your phone",
+                                            body = "Everything stays local. Turn off anytime."
+                                        )
+                                    }
                                 }
                             }
 
-                            OutloopStaggeredEntrance(index = 1) {
-                                Column(
+                            OutloopStaggeredEntrance(index = 2) {
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 18.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        .padding(top = 10.dp)
                                 ) {
                                     OutloopPrimaryButton(
                                         text = "Get started",
+                                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                         onClick = { step = OnboardingStep.PRIVACY },
                                         modifier = Modifier.testTag("onboarding_get_started")
-                                    )
-                                    OutloopTextButton(
-                                        text = "Not now",
-                                        onClick = onDeclineDisclosure,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("onboarding_decline")
-                                    )
-                                    Text(
-                                        text = "Not now leaves protection off until you turn it on.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.secondaryInk,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
@@ -457,6 +503,8 @@ fun OnboardingScreen(
                                 OnboardingStep.STYLE -> {
                                     HowItStepsInContent(
                                         selectedMode = defaultMode,
+                                        previewAppName = sampleAppName,
+                                        previewFeedLabel = sampleFeedLabel,
                                         onSelectMode = onSelectDefaultMode,
                                         onOpenSimulation = { showSimulationOverlay = true }
                                     )
@@ -506,7 +554,8 @@ fun OnboardingScreen(
                             when (currentStep) {
                                 OnboardingStep.PRIVACY -> {
                                     OutloopPrimaryButton(
-                                        text = "Agree and continue",
+                                        text = "Agree & continue",
+                                        leadingIcon = Icons.Rounded.Check,
                                         onClick = {
                                             onAcceptDisclosure()
                                             step = OnboardingStep.CHOOSE_APPS
@@ -516,7 +565,9 @@ fun OnboardingScreen(
                                     OutloopTextButton(
                                         text = "Not now",
                                         onClick = onDeclineDisclosure,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("onboarding_decline")
                                     )
                                 }
 
@@ -531,6 +582,7 @@ fun OnboardingScreen(
                                     )
                                     OutloopPrimaryButton(
                                         text = "Continue",
+                                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                         onClick = { step = OnboardingStep.STYLE },
                                         modifier = Modifier.testTag("onboarding_apps_continue")
                                     )
@@ -539,6 +591,7 @@ fun OnboardingScreen(
                                 OnboardingStep.STYLE -> {
                                     OutloopPrimaryButton(
                                         text = "Continue",
+                                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                         onClick = {
                                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !isNotificationPermissionGranted) {
                                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -554,23 +607,23 @@ fun OnboardingScreen(
                                 }
 
                                 OnboardingStep.ALLOW_ACCESS -> {
+                                    Text(
+                                        text = "Why does Android ask for this?",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textAction,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { showWhySheet = true }
+                                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                                            .testTag("onboarding_why_button")
+                                    )
                                     OutloopPrimaryButton(
-                                        text = "Open Android Settings",
+                                        text = "Open Settings",
+                                        leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                                         onClick = openAccessibilitySettings,
                                         modifier = Modifier.testTag("onboarding_open_settings")
-                                    )
-                                    OutloopTextButton(
-                                        text = "Why does Android ask for this?",
-                                        onClick = { showWhySheet = true },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutloopTextButton(
-                                        text = "Continue without protection",
-                                        onClick = onCompleteOnboarding,
-                                        color = colors.secondaryInk,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("onboarding_skip_protection")
                                     )
                                 }
 
@@ -581,7 +634,8 @@ fun OnboardingScreen(
                                         enabled = false
                                     )
                                     OutloopTextButton(
-                                        text = "Open Android Settings",
+                                        text = "Open Settings",
+                                        leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                                         onClick = openAccessibilitySettings,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -589,7 +643,8 @@ fun OnboardingScreen(
 
                                 OnboardingStep.PROBLEM -> {
                                     OutloopPrimaryButton(
-                                        text = "Check again",
+                                        text = "Recheck",
+                                        leadingIcon = Icons.Rounded.Refresh,
                                         onClick = {
                                             if (AccessibilityStatusHelper.isServiceEnabled(context)) {
                                                 step = OnboardingStep.CHECKING
@@ -601,24 +656,22 @@ fun OnboardingScreen(
                                         modifier = Modifier.testTag("onboarding_check_again")
                                     )
                                     OutloopSecondaryButton(
-                                        text = "Open Android Settings",
+                                        text = "Open Settings",
+                                        leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                                         onClick = openAccessibilitySettings
-                                    )
-                                    OutloopTextButton(
-                                        text = "Continue without protection",
-                                        onClick = onCompleteOnboarding,
-                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
 
                                 OnboardingStep.READY -> {
                                     OutloopPrimaryButton(
                                         text = "Go to Home",
+                                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                         onClick = onCompleteOnboarding,
                                         modifier = Modifier.testTag("onboarding_finish")
                                     )
                                     OutloopTextButton(
-                                        text = "Change these in Settings",
+                                        text = "Open Settings",
+                                        leadingIcon = Icons.Outlined.Tune,
                                         onClick = {
                                             onCompleteOnboarding()
                                             onGoToSettings()
@@ -642,25 +695,23 @@ fun OnboardingScreen(
             onDismiss = { showWhySheet = false }
         ) {
             Text(
-                text = "Short-form feeds can\u2019t be recognised any other way. Android requires your explicit permission before any app can observe which screen is open, and you can withdraw it at any time in Android Settings.",
+                text = "Android requires your permission before any app can tell when a Shorts, Reels, or Watch feed opens. You can turn this off anytime in Android Settings.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
             Spacer(modifier = Modifier.height(4.dp))
             OutloopSecondaryButton(
                 text = "Done",
+                leadingIcon = Icons.Rounded.Check,
                 onClick = { showWhySheet = false }
             )
         }
     }
 
     if (showSimulationOverlay) {
-        val sampleRule = rules.firstOrNull { it.enabled && (it.packageName in installedPackages || !it.isBuiltIn) }
-            ?: rules.firstOrNull { it.enabled }
-            ?: rules.firstOrNull()
         OutloopSimulationOverlay(
-            appName = sampleRule?.displayName ?: "Instagram",
-            feedLabel = sampleRule?.feedLabel ?: "Reels",
+            appName = sampleAppName,
+            feedLabel = sampleFeedLabel,
             onActionFeedback = { msg -> simulationFeedback = msg },
             onDismiss = { showSimulationOverlay = false }
         )
@@ -746,7 +797,7 @@ private fun PrivacyConsentContent(onOpenPrivacyDetails: () -> Unit) {
                 color = colors.ink
             )
             Text(
-                text = "Outloop uses Android\u2019s Accessibility Service. Before you turn it on, here\u2019s what that means.",
+                text = "Outloop uses an Android helper permission to spot short video feeds. Here\u2019s what that means.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -758,7 +809,7 @@ private fun PrivacyConsentContent(onOpenPrivacyDetails: () -> Unit) {
                 InfoPointRow(
                     icon = Icons.Outlined.Visibility,
                     title = "What it looks at",
-                    body = "Technical screen labels in the apps you choose, only to tell whether a Shorts, Reels or Watch feed is open."
+                    body = "On-screen labels in the apps you choose, only to tell when a Shorts, Reels or Watch feed opens."
                 )
                 InfoPointRow(
                     icon = Icons.Outlined.Block,
@@ -768,7 +819,7 @@ private fun PrivacyConsentContent(onOpenPrivacyDetails: () -> Unit) {
                 InfoPointRow(
                     icon = Icons.Outlined.PhoneAndroid,
                     title = "Where it stays",
-                    body = "Detection runs on your phone. Troubleshooting logs are off unless you turn them on."
+                    body = "Everything runs on your phone. Activity logs stay off unless you turn them on."
                 )
             }
         }
@@ -781,7 +832,7 @@ private fun PrivacyConsentContent(onOpenPrivacyDetails: () -> Unit) {
             body = "Turn this off any time in Android Settings.",
             action = {
                 Text(
-                    text = "Read the full privacy details",
+                    text = "Read full privacy details",
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.infoText,
                     modifier = Modifier
@@ -810,7 +861,7 @@ private fun ChooseAppsContent(
                 color = colors.ink
             )
             Text(
-                text = "Outloop only steps in on short-form feeds in the apps installed on your phone.",
+                text = "Outloop only pauses short video feeds in the apps you turn on.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -883,7 +934,7 @@ private fun ChooseAppsContent(
                 ) {
                     Text(
                         text = if (hasScannedInstalledApps) {
-                            "No supported short-form video apps were detected on this phone yet. You can install one anytime or add a custom app later from Manage Apps."
+                            "No supported short-video apps were found on this phone yet. You can install one anytime or add another app in Settings."
                         } else {
                             "Checking installed apps on this phone\u2026"
                         },
@@ -953,6 +1004,8 @@ private fun ChooseAppsContent(
 @Composable
 private fun HowItStepsInContent(
     selectedMode: InterventionMode,
+    previewAppName: String,
+    previewFeedLabel: String,
     onSelectMode: (InterventionMode) -> Unit,
     onOpenSimulation: () -> Unit
 ) {
@@ -1009,78 +1062,34 @@ private fun HowItStepsInContent(
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Column(
+                val frameShape = RoundedCornerShape(OutloopMetrics.SubCardCornerRadius)
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(OutloopMetrics.SubCardCornerRadius))
-                        .background(colors.surfaceSubtle)
-                        .border(1.dp, colors.hairlineBorder, RoundedCornerShape(OutloopMetrics.SubCardCornerRadius))
-                        .padding(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .clip(frameShape)
+                        .border(1.dp, colors.hairlineBorder, frameShape)
+                        .clickable(onClick = onOpenSimulation)
+                        .testTag("onboarding_preview_frame"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    OutloopMark(size = 22.dp, color = colors.primaryTint)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Take a moment.",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.ink
+                    OutloopSimulatedFeedBackdrop(
+                        compact = true,
+                        modifier = Modifier.matchParentSize()
                     )
-                    Text(
-                        text = "Is this what you came here for?",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondaryInk
+                    OutloopPauseOverlayCard(
+                        appName = previewAppName,
+                        feedLabel = previewFeedLabel,
+                        onCardClick = onOpenSimulation,
+                        onReturnClick = onOpenSimulation,
+                        onAllowClick = onOpenSimulation,
+                        onSnoozeClick = onOpenSimulation,
+                        returnButtonTag = "onboarding_preview_return",
+                        allowButtonTag = "onboarding_preview_allow",
+                        snoozeButtonTag = "onboarding_preview_snooze",
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .testTag("onboarding_preview_card")
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val primaryInteraction = remember { MutableInteractionSource() }
-                        val allowInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .outloopPressScale(primaryInteraction)
-                                .heightIn(min = OutloopMetrics.ButtonMinHeight)
-                                .clip(CircleShape)
-                                .background(colors.primaryTint)
-                                .clickable(
-                                    interactionSource = primaryInteraction,
-                                    indication = null,
-                                    onClick = onOpenSimulation
-                                )
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Return to my intention",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.onPrimaryTint,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .outloopPressScale(allowInteraction)
-                                .heightIn(min = OutloopMetrics.ButtonMinHeight)
-                                .clip(CircleShape)
-                                .background(colors.surfaceElevated)
-                                .border(1.dp, colors.hairlineBorder, CircleShape)
-                                .clickable(
-                                    interactionSource = allowInteraction,
-                                    indication = null,
-                                    onClick = onOpenSimulation
-                                )
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Allow once",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.ink
-                            )
-                        }
-                    }
                 }
             }
         } else {
@@ -1117,7 +1126,7 @@ private fun AllowAccessWaitingContent() {
                 color = colors.ink
             )
             Text(
-                text = "Outloop uses Android\u2019s Accessibility Service to recognise the feeds you chose and respond the way you picked.",
+                text = "Outloop needs an Android permission to recognise the feeds you chose and step in.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -1128,7 +1137,7 @@ private fun AllowAccessWaitingContent() {
             tone = StatusBannerTone.WARNING,
             icon = Icons.Outlined.Schedule,
             title = "Waiting for permission",
-            body = "Outloop will check the connection automatically."
+            body = "Outloop will check automatically when you return."
         )
     }
     OutloopStaggeredEntrance(index = 2) {
@@ -1139,8 +1148,8 @@ private fun AllowAccessWaitingContent() {
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.ink
                 )
-                NumberedStepRow("1", "Open Accessibility settings", "The button below takes you there.")
-                NumberedStepRow("2", "Choose Outloop", "Usually under Downloaded apps. Names vary by phone.")
+                NumberedStepRow("1", "Open Accessibility", "The button below takes you there.")
+                NumberedStepRow("2", "Choose Outloop", "Often under Downloaded apps, depending on your phone.")
                 NumberedStepRow("3", "Turn on Use Outloop", "Then tap Allow.")
             }
         }
@@ -1161,12 +1170,12 @@ private fun AllowAccessCheckingContent(
     OutloopStaggeredEntrance(index = 0) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Checking your protection",
+                text = "Checking connection",
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.ink
             )
             Text(
-                text = "Android says Outloop is switched on. We\u2019re confirming that the service is connected.",
+                text = "Outloop is switched on. Making sure Android is ready to run it.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -1176,8 +1185,8 @@ private fun AllowAccessCheckingContent(
         OutloopStatusBannerCard(
             tone = StatusBannerTone.INFO,
             icon = Icons.Outlined.Schedule,
-            title = "Checking your protection service",
-            body = "This usually takes a few seconds.",
+            title = "Connecting Outloop",
+            body = "This usually takes just a moment.",
             action = {
                 LinearProgressIndicator(
                     modifier = Modifier
@@ -1209,7 +1218,7 @@ private fun AllowAccessCheckingContent(
                             color = colors.ink
                         )
                         Text(
-                            text = "Outloop is switched on in Accessibility settings.",
+                            text = "Outloop is switched on in Android Settings.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.secondaryInk
                         )
@@ -1226,12 +1235,12 @@ private fun AllowAccessCheckingContent(
                     )
                     Column {
                         Text(
-                            text = "Confirming the connection",
+                            text = "Confirming connection",
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.ink
                         )
                         Text(
-                            text = "Waiting for Android to report the service as running.",
+                            text = "Waiting for Android to report Outloop as ready.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.secondaryInk
                         )
@@ -1257,7 +1266,7 @@ private fun AllowAccessProblemContent(
                 color = colors.ink
             )
             Text(
-                text = "Outloop is switched on, but Android isn\u2019t reporting an active connection.",
+                text = "Outloop is switched on, but Android hasn\u2019t started it yet.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -1267,8 +1276,8 @@ private fun AllowAccessProblemContent(
         OutloopStatusBannerCard(
             tone = StatusBannerTone.WARNING,
             icon = Icons.Outlined.WarningAmber,
-            title = "Protection isn\u2019t running yet",
-            body = "Nothing will be interrupted until the connection is restored."
+            title = "Not running yet",
+            body = "Nothing will be paused until Android connects Outloop."
         )
     }
     OutloopStaggeredEntrance(index = 2) {
@@ -1286,16 +1295,17 @@ private fun AllowAccessProblemContent(
                 )
                 NumberedStepRow(
                     number = "2",
-                    title = "Allow background activity",
+                    title = "Allow background running",
                     body = if (isBatteryOptimizationIgnored) {
-                        "Battery optimization is already unrestricted."
+                        "Background running is already allowed."
                     } else {
-                        "Some phones stop services to save battery. Check Outloop\u2019s battery setting."
+                        "Some phones pause helpers to save battery. Check Outloop\u2019s battery setting."
                     }
                 )
                 if (!isBatteryOptimizationIgnored) {
                     OutloopSecondaryButton(
-                        text = "Allow unrestricted battery",
+                        text = "Allow background",
+                        leadingIcon = Icons.Outlined.BatteryChargingFull,
                         onClick = onOpenBatterySettings
                     )
                 }
@@ -1367,7 +1377,7 @@ private fun ReadyContent(
                 modifier = Modifier.fillMaxWidth()
             )
             OutloopStatusPill(
-                text = "Service connected",
+                text = "Ready",
                 tone = PillTone.SUCCESS,
                 leadingIcon = Icons.Rounded.Check
             )
@@ -1382,7 +1392,7 @@ private fun ReadyContent(
             OutloopHairlineDivider()
             ReadySummaryRow("Pause", "5 min, 15 min or 1 hour from Home")
             OutloopHairlineDivider()
-            ReadySummaryRow("Privacy", "Detection stays on your device")
+            ReadySummaryRow("Privacy", "Everything stays on your phone")
         }
     }
 }
@@ -1430,6 +1440,38 @@ private fun InfoPointRow(
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondaryInk
+            )
+        }
+    }
+}
+
+@Composable
+private fun WelcomeFeatureRow(
+    icon: ImageVector,
+    title: String,
+    body: String
+) {
+    val colors = OutloopTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutloopIconBadge(
+            icon = icon,
+            size = 34.dp,
+            cornerRadius = 10.dp
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.ink
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.secondaryInk
             )
         }

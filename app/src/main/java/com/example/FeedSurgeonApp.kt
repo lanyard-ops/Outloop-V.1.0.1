@@ -7,12 +7,10 @@ import com.example.data.local.SettingsDataStore
 import com.example.data.repository.InterventionRepository
 import com.example.data.repository.RulesetRepository
 import com.example.service.AccessibilityEventLogger
-import com.example.worker.RulesetSyncWorker
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class FeedSurgeonApp : Application() {
@@ -51,15 +49,8 @@ class FeedSurgeonApp : Application() {
         appScope.launch {
             runCatching { interventionRepository.ensureDefaultRulesSeeded() }
                 .onFailure { Log.e(TAG, "Failed to seed default rules", it) }
-            runCatching { rulesetRepository.ensureLocalCacheSeeded() }
-                .onFailure { Log.e(TAG, "Failed to seed local ruleset cache", it) }
-            runCatching {
-                val prefs = settingsDataStore.preferencesFlow.first()
-                if (prefs.autoUpdateRules) {
-                    RulesetSyncWorker.schedulePeriodicSync(this@FeedSurgeonApp)
-                }
-                rulesetRepository.autoSyncIfDue(force = false)
-            }.onFailure { Log.e(TAG, "Failed to schedule or run initial ruleset sync", it) }
+            runCatching { rulesetRepository.ensureBundledRulesApplied() }
+                .onFailure { Log.e(TAG, "Failed to apply bundled ruleset", it) }
         }
     }
 

@@ -24,8 +24,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -306,6 +315,200 @@ fun OutloopInsightsBarChart(
 }
 
 /**
+ * Exact Compose mirror of the live AccessibilityOverlayShield pause card so previews
+ * (Onboarding Step 3 inline + full-screen simulation modal) match the real overlay 1:1.
+ */
+@Composable
+fun OutloopPauseOverlayCard(
+    appName: String,
+    feedLabel: String,
+    onReturnClick: () -> Unit,
+    onAllowClick: () -> Unit,
+    onSnoozeClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCardClick: (() -> Unit)? = null,
+    returnButtonTag: String? = null,
+    allowButtonTag: String? = null,
+    snoozeButtonTag: String? = null
+) {
+    val colors = OutloopTheme.colors
+    val haptic = rememberOutloopHaptic()
+    val cardShape = RoundedCornerShape(24.dp)
+    val secondaryBtnBg = if (colors.isDark) colors.surfaceElevated else colors.surfaceSubtle
+    val returnInteraction = remember { MutableInteractionSource() }
+    val allowInteraction = remember { MutableInteractionSource() }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(colors.sheetSurface)
+            .border(1.dp, colors.hairlineBorder, cardShape)
+            .clickable(
+                enabled = onCardClick != null,
+                onClick = { onCardClick?.invoke() }
+            )
+            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OutloopMark(
+            size = 40.dp,
+            strokeWidth = 4.dp,
+            color = colors.primaryTint
+        )
+        Text(
+            text = "$appName \u00B7 $feedLabel",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.textAction,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        Text(
+            text = "Take a moment.",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 5.dp, bottom = 3.dp)
+        )
+        Text(
+            text = "Is this what you came here for?",
+            fontSize = 14.5.sp,
+            color = colors.secondaryInk,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        Button(
+            onClick = {
+                haptic()
+                onReturnClick()
+            },
+            interactionSource = returnInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.primaryTint,
+                contentColor = colors.onPrimaryTint
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+            modifier = Modifier
+                .outloopPressScale(returnInteraction)
+                .fillMaxWidth()
+                .heightIn(min = OutloopMetrics.ButtonMinHeight)
+                .let { base -> if (returnButtonTag != null) base.testTag(returnButtonTag) else base }
+        ) {
+            Text(
+                text = "Return to my intention",
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+                haptic()
+                onAllowClick()
+            },
+            interactionSource = allowInteraction,
+            shape = CircleShape,
+            border = BorderStroke(1.dp, colors.hairlineBorder),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = secondaryBtnBg,
+                contentColor = colors.ink
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+            modifier = Modifier
+                .outloopPressScale(allowInteraction)
+                .fillMaxWidth()
+                .heightIn(min = OutloopMetrics.ButtonMinHeight)
+                .let { base -> if (allowButtonTag != null) base.testTag(allowButtonTag) else base }
+        ) {
+            Text(
+                text = "Allow once",
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        TextButton(
+            onClick = {
+                haptic()
+                onSnoozeClick()
+            },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = OutloopMetrics.ButtonMinHeight)
+                .let { base -> if (snoozeButtonTag != null) base.testTag(snoozeButtonTag) else base }
+        ) {
+            Text(
+                text = "Snooze for 15 minutes",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.textAction,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
+ * Simulated short-form feed backdrop darkened with the exact AccessibilityOverlayShield scrim.
+ */
+@Composable
+fun OutloopSimulatedFeedBackdrop(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val colors = OutloopTheme.colors
+    Box(
+        modifier = modifier
+            .background(Color(0xFF0D120E))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .height(if (compact) 160.dp else 240.dp)
+                .align(Alignment.TopStart)
+                .offset(x = 10.dp, y = if (compact) 16.dp else 40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFF27382D), Color(0xFF141C17))
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 10.dp, bottom = if (compact) 24.dp else 120.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
+        ) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .size(if (compact) 24.dp else 32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.overlayScrim)
+        )
+    }
+}
+
+/**
  * Interactive simulation pause modal shown from Onboarding Step 3 Preview and App Detail Preview.
  */
 @Composable
@@ -315,7 +518,6 @@ fun OutloopSimulationOverlay(
     onActionFeedback: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = OutloopTheme.colors
     val cardEnter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         cardEnter.animateTo(
@@ -331,116 +533,67 @@ fun OutloopSimulationOverlay(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF0D120E))
-                .clickable(onClick = onDismiss)
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // Subtle simulated video feed silhouettes behind the crisp tonal pause card
-            Box(
+        val backdropInteraction = remember { MutableInteractionSource() }
+        Box(modifier = Modifier.fillMaxSize()) {
+            OutloopSimulatedFeedBackdrop(
                 modifier = Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(240.dp)
-                    .align(Alignment.TopStart)
-                    .offset(x = 10.dp, y = 40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color(0xFF27382D), Color(0xFF141C17))
-                        )
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = backdropInteraction,
+                        indication = null,
+                        onClick = onDismiss
                     )
             )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 10.dp, bottom = 120.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
-                    )
-                }
-            }
 
-            // Crisp tonal modal card
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val v = cardEnter.value
-                        alpha = v.coerceIn(0.1f, 1f)
-                        scaleX = 0.94f + 0.06f * v
-                        scaleY = 0.94f + 0.06f * v
-                    }
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.sheetSurface)
-                    .border(1.dp, colors.hairlineBorder, RoundedCornerShape(24.dp))
-                    .clickable(enabled = false, onClick = {})
-                    .padding(20.dp)
-                    .testTag("simulation_pause_dialog"),
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 OutloopStatusPill(
                     text = "Simulation, not a real feed",
-                    tone = PillTone.NEUTRAL
+                    tone = PillTone.NEUTRAL,
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .testTag("simulation_backdrop_badge")
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                OutloopMark(size = 36.dp, color = colors.primaryTint)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Take a moment.",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.ink,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Is this what you came here for?",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.secondaryInk,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "$appName \u00B7 $feedLabel",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.textAction
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                OutloopPrimaryButton(
-                    text = "Return to my intention",
-                    onClick = {
-                        onActionFeedback("Simulation: returned to your intention.")
-                        onDismiss()
-                    },
-                    modifier = Modifier.testTag("sim_return_button")
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                OutloopSecondaryButton(
-                    text = "Allow once",
-                    onClick = {
-                        onActionFeedback("Simulation: allowed once for 5 minutes.")
-                        onDismiss()
-                    },
-                    modifier = Modifier.testTag("sim_allow_button")
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                OutloopTextButton(
-                    text = "Snooze for 15 minutes",
-                    onClick = {
-                        onActionFeedback("Simulation: snoozed for 15 minutes.")
-                        onDismiss()
-                    },
-                    color = colors.secondaryInk,
-                    modifier = Modifier.testTag("sim_snooze_button")
-                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    OutloopPauseOverlayCard(
+                        appName = appName,
+                        feedLabel = feedLabel,
+                        onReturnClick = {
+                            onActionFeedback("Simulation: returned to your intention.")
+                            onDismiss()
+                        },
+                        onAllowClick = {
+                            onActionFeedback("Simulation: allowed once for 5 minutes.")
+                            onDismiss()
+                        },
+                        onSnoozeClick = {
+                            onActionFeedback("Simulation: snoozed for 15 minutes.")
+                            onDismiss()
+                        },
+                        returnButtonTag = "sim_return_button",
+                        allowButtonTag = "sim_allow_button",
+                        snoozeButtonTag = "sim_snooze_button",
+                        modifier = Modifier
+                            .graphicsLayer {
+                                val v = cardEnter.value
+                                alpha = v.coerceIn(0.1f, 1f)
+                                scaleX = 0.94f + 0.06f * v
+                                scaleY = 0.94f + 0.06f * v
+                            }
+                            .testTag("simulation_pause_dialog")
+                    )
+                }
             }
         }
     }

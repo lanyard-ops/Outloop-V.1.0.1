@@ -13,6 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -84,7 +93,8 @@ fun AppDetailScreen(
         onBack = onBack,
         bottomBar = {
             OutloopPrimaryButton(
-                text = "Preview pause screen",
+                text = "Preview pause",
+                leadingIcon = Icons.Outlined.Visibility,
                 onClick = { showPreviewOverlay = true },
                 modifier = Modifier.testTag("detail_preview_button")
             )
@@ -191,6 +201,7 @@ fun AppDetailScreen(
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     DetailActionRow(
+                        icon = Icons.Outlined.CheckCircle,
                         title = "Allow once",
                         subtitle = "Lets the next feed open without a pause.",
                         onClick = {
@@ -201,6 +212,7 @@ fun AppDetailScreen(
                     OutloopHairlineDivider()
                     if (isSnoozed) {
                         DetailActionRow(
+                            icon = Icons.Rounded.PlayArrow,
                             title = "Resume protection",
                             subtitle = "Ends the active pause for ${rule.displayName}.",
                             onClick = {
@@ -210,7 +222,8 @@ fun AppDetailScreen(
                         )
                     } else {
                         DetailActionRow(
-                            title = "Snooze for 15 minutes",
+                            icon = Icons.Outlined.Schedule,
+                            title = "Snooze 15 min",
                             subtitle = "Pauses protection for ${rule.displayName} only.",
                             onClick = {
                                 onSnoozeMinutes(15)
@@ -220,6 +233,7 @@ fun AppDetailScreen(
                     }
                     OutloopHairlineDivider()
                     DetailActionRow(
+                        icon = Icons.Outlined.PowerSettingsNew,
                         title = if (rule.enabled) "Turn off for ${rule.displayName}" else "Turn on for ${rule.displayName}",
                         subtitle = if (rule.enabled) {
                             "Stops protecting it until you turn it back on."
@@ -255,13 +269,14 @@ fun AppDetailScreen(
 
 @Composable
 private fun DetailActionRow(
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
     titleColor: Color? = null
 ) {
     val colors = OutloopTheme.colors
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = OutloopMetrics.RowMinHeight)
@@ -269,17 +284,27 @@ private fun DetailActionRow(
             .padding(
                 horizontal = OutloopMetrics.ListRowPaddingHorizontal,
                 vertical = OutloopMetrics.ListRowPaddingVertical
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = titleColor ?: colors.ink
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = titleColor ?: colors.primaryTint,
+            modifier = Modifier.size(19.dp)
         )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondaryInk
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor ?: colors.ink
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondaryInk
+            )
+        }
     }
 }

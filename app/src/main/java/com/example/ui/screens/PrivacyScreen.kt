@@ -52,29 +52,29 @@ fun PrivacyScreen(
         OutloopStaggeredEntrance(index = 1) {
             PrivacyDetailCard(
                 icon = Icons.Outlined.AccessibilityNew,
-                title = "Why accessibility access",
-                body = "Android only lets an app recognise what\u2019s on screen through its Accessibility Service. Outloop uses it to tell when a Shorts, Reels or Watch feed is open."
+                title = "Why Android permission is needed",
+                body = "Android requires your permission before an app can tell which tab is open. Outloop uses it only to spot when a Shorts, Reels or Watch feed opens."
             )
         }
         OutloopStaggeredEntrance(index = 2) {
             PrivacyDetailCard(
                 icon = Icons.Outlined.Visibility,
-                title = "What it inspects",
-                body = "Technical screen labels in the apps you choose. It doesn\u2019t read your messages, passwords or videos."
+                title = "What it looks at",
+                body = "On-screen labels in the apps you choose. It never reads your messages, passwords or videos."
             )
         }
         OutloopStaggeredEntrance(index = 3) {
             PrivacyDetailCard(
                 icon = Icons.Outlined.PhoneAndroid,
                 title = "What stays on your phone",
-                body = "Feed detection and your daily counts stay strictly on this device."
+                body = "Feed detection and your daily counts stay strictly on this phone."
             )
         }
         OutloopStaggeredEntrance(index = 4) {
             PrivacyDetailCard(
                 icon = Icons.Outlined.GridView,
-                title = "What is stored",
-                body = "Your app choices, preferences and local interruption counts. Troubleshooting logs remain off unless you turn them on in Diagnostics."
+                title = "What is saved",
+                body = "Your app choices, settings and local pause counts. Activity logs stay off unless you turn them on in Connection & health."
             )
         }
         OutloopStaggeredEntrance(index = 5) {

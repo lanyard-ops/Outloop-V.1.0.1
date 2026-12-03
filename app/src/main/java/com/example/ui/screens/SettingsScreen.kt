@@ -27,8 +27,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -197,14 +213,21 @@ fun SettingsScreen(
                                         vertical = OutloopMetrics.ListRowPaddingVertical
                                     ),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                    tint = colors.primaryTint,
+                                    modifier = Modifier.size(19.dp)
+                                )
                                 Text(
-                                    text = "Accessibility service",
+                                    text = "Background helper",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal
                                     ),
-                                    color = colors.ink
+                                    color = colors.ink,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 when {
                                     uiState.isAccessibilityEnabled && uiState.isServiceConnected -> {
@@ -216,13 +239,13 @@ fun SettingsScreen(
                                     }
                                     uiState.isAccessibilityEnabled -> {
                                         OutloopStatusPill(
-                                            text = "Disconnected",
+                                            text = "Waiting",
                                             tone = PillTone.WARNING
                                         )
                                     }
                                     else -> {
                                         OutloopStatusPill(
-                                            text = "Not enabled",
+                                            text = "Off",
                                             tone = PillTone.WARNING
                                         )
                                     }
@@ -231,6 +254,7 @@ fun SettingsScreen(
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "Protected apps",
+                                leadingIcon = Icons.Outlined.Apps,
                                 valueText = uiState.activeInstalledCount.toString(),
                                 onClick = onOpenManageApps,
                                 modifier = Modifier.testTag("settings_protected_apps")
@@ -238,6 +262,7 @@ fun SettingsScreen(
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "Default response",
+                                leadingIcon = Icons.Outlined.Tune,
                                 valueText = uiState.preferences.defaultInterventionMode.shortLabel,
                                 onClick = { showDefaultResponseSheet = true },
                                 modifier = Modifier.testTag("settings_default_response")
@@ -245,6 +270,7 @@ fun SettingsScreen(
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "Quiet hours",
+                                leadingIcon = Icons.Outlined.Bedtime,
                                 valueText = quietHoursValueText,
                                 onClick = { showQuietHoursSheet = true },
                                 modifier = Modifier.testTag("settings_quiet_hours")
@@ -252,6 +278,7 @@ fun SettingsScreen(
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "Daily pause target",
+                                leadingIcon = Icons.Outlined.Flag,
                                 valueText = dailyTargetValueText,
                                 onClick = { showDailyBudgetSheet = true },
                                 modifier = Modifier.testTag("settings_daily_budget")
@@ -294,7 +321,7 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "Time estimate per interruption",
+                                    text = "Time saved per pause",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal
                                     ),
@@ -320,19 +347,26 @@ fun SettingsScreen(
                                     .heightIn(min = OutloopMetrics.NavRowMinHeight)
                                     .padding(horizontal = OutloopMetrics.ListRowPaddingHorizontal, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Vibration,
+                                    contentDescription = null,
+                                    tint = colors.primaryTint,
+                                    modifier = Modifier.size(19.dp)
+                                )
                                 Text(
-                                    text = "Haptic feedback",
+                                    text = "Touch feedback",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal
                                     ),
-                                    color = colors.ink
+                                    color = colors.ink,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 OutloopSwitch(
                                     checked = uiState.preferences.hapticFeedbackEnabled,
                                     onCheckedChange = onSetHapticFeedback,
-                                    contentDescription = "Haptic feedback",
+                                    contentDescription = "Touch feedback",
                                     modifier = Modifier.testTag("settings_haptics_switch")
                                 )
                             }
@@ -343,19 +377,26 @@ fun SettingsScreen(
                                     .heightIn(min = OutloopMetrics.NavRowMinHeight)
                                     .padding(horizontal = OutloopMetrics.ListRowPaddingHorizontal, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.NotificationsNone,
+                                    contentDescription = null,
+                                    tint = colors.primaryTint,
+                                    modifier = Modifier.size(19.dp)
+                                )
                                 Text(
-                                    text = "Notifications",
+                                    text = "Quick alerts",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal
                                     ),
-                                    color = colors.ink
+                                    color = colors.ink,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 OutloopSwitch(
                                     checked = uiState.preferences.showInterventionBanner,
                                     onCheckedChange = onSetShowBanner,
-                                    contentDescription = "Notifications",
+                                    contentDescription = "Quick alerts",
                                     modifier = Modifier.testTag("settings_notifications_switch")
                                 )
                             }
@@ -368,13 +409,14 @@ fun SettingsScreen(
             item {
                 OutloopStaggeredEntrance(index = 2) {
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        OutloopSectionHeader(text = "Privacy and permissions")
+                        OutloopSectionHeader(text = "Privacy & setup")
                         OutloopTonalCard(
                             cornerRadius = OutloopMetrics.CardCornerRadius,
                             contentPadding = PaddingValues(0.dp)
                         ) {
                             OutloopListNavRow(
-                                title = "Accessibility permission",
+                                title = "System permission",
+                                leadingIcon = Icons.Outlined.AccessibilityNew,
                                 trailingBadge = if (!uiState.isAccessibilityEnabled) {
                                     {
                                         OutloopStatusPill(text = "Needed", tone = PillTone.WARNING)
@@ -394,13 +436,15 @@ fun SettingsScreen(
                             )
                             OutloopHairlineDivider()
                             OutloopListNavRow(
-                                title = "How detection works",
+                                title = "How Outloop works",
+                                leadingIcon = Icons.Outlined.Visibility,
                                 onClick = onOpenPrivacy,
                                 modifier = Modifier.testTag("settings_privacy")
                             )
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "Privacy policy",
+                                leadingIcon = Icons.Outlined.Description,
                                 onClick = {
                                     val opened = runCatching {
                                         context.startActivity(
@@ -411,22 +455,24 @@ fun SettingsScreen(
                                         true
                                     }.getOrDefault(false)
                                     if (!opened) {
-                                        onShowToast("No browser available. See How detection works for our full local privacy guarantee.")
+                                        onShowToast("No browser available. Open How Outloop works for privacy details.")
                                     }
                                 }
                             )
                             OutloopHairlineDivider()
                             OutloopListNavRow(
-                                title = "Diagnostics",
+                                title = "Connection & health",
+                                leadingIcon = Icons.Outlined.HealthAndSafety,
                                 onClick = onOpenDiagnostics,
                                 modifier = Modifier.testTag("settings_diagnostics")
                             )
                             OutloopHairlineDivider()
                             OutloopListNavRow(
                                 title = "About Outloop",
+                                leadingIcon = Icons.Outlined.Info,
                                 valueText = BuildConfig.VERSION_NAME,
                                 onClick = {
-                                    onShowToast("Outloop ${BuildConfig.VERSION_NAME} \u00B7 On-device digital wellbeing")
+                                    onShowToast("Outloop ${BuildConfig.VERSION_NAME} \u00B7 On-device focus helper")
                                 }
                             )
                         }
@@ -444,8 +490,9 @@ fun SettingsScreen(
                             contentPadding = PaddingValues(0.dp)
                         ) {
                             OutloopListNavRow(
-                                title = "Export local backup",
-                                valueText = "JSON",
+                                title = "Save backup",
+                                leadingIcon = Icons.Outlined.Download,
+                                valueText = "File",
                                 onClick = {
                                     haptic()
                                     val dateStamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -455,7 +502,8 @@ fun SettingsScreen(
                             )
                             OutloopHairlineDivider()
                             OutloopListNavRow(
-                                title = "Restore from backup",
+                                title = "Restore backup",
+                                leadingIcon = Icons.Outlined.Upload,
                                 onClick = {
                                     haptic()
                                     importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -463,7 +511,7 @@ fun SettingsScreen(
                                 modifier = Modifier.testTag("settings_restore_backup")
                             )
                             OutloopHairlineDivider()
-                            Box(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = OutloopMetrics.NavRowMinHeight)
@@ -471,11 +519,20 @@ fun SettingsScreen(
                                         haptic()
                                         showClearHistorySheet = true
                                     }
+                                    .padding(horizontal = OutloopMetrics.ListRowPaddingHorizontal)
                                     .testTag("settings_clear_history_button"),
-                                contentAlignment = Alignment.Center
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = null,
+                                    tint = colors.destructive,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
                                 Text(
-                                    text = "Clear activity history",
+                                    text = "Clear history",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal
                                     ),
@@ -511,6 +568,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(4.dp))
             OutloopPrimaryButton(
                 text = "Done",
+                leadingIcon = Icons.Rounded.Check,
                 onClick = { showDefaultResponseSheet = false }
             )
         }
@@ -562,14 +620,15 @@ fun SettingsScreen(
             }
         ) {
             Text(
-                text = "Exported on $formattedDate. Contains ${preview.ruleCount} app rules" +
+                text = "Saved on $formattedDate. Includes ${preview.ruleCount} apps" +
                     (if (preview.customRuleCount > 0) " (${preview.customRuleCount} custom)" else "") +
-                    " and ${preview.eventCount} recorded interruptions.",
+                    " and ${preview.eventCount} saved pauses.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
             OutloopPrimaryButton(
-                text = "Restore backup",
+                text = "Restore",
+                leadingIcon = Icons.Outlined.Upload,
                 onClick = {
                     val jsonToRestore = pendingBackupJson!!
                     pendingBackupPreview = null
@@ -580,6 +639,7 @@ fun SettingsScreen(
             )
             OutloopSecondaryButton(
                 text = "Cancel",
+                leadingIcon = Icons.Rounded.Close,
                 onClick = {
                     pendingBackupPreview = null
                     pendingBackupJson = null
@@ -590,11 +650,11 @@ fun SettingsScreen(
 
     if (showClearHistorySheet) {
         OutloopModalSheet(
-            title = "Clear activity history?",
+            title = "Clear history?",
             onDismiss = { showClearHistorySheet = false }
         ) {
             Text(
-                text = "This removes your counts and insights from this device. It can\u2019t be undone.",
+                text = "This removes your pause counts and insights from this device. It can\u2019t be undone.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondaryInk
             )
@@ -604,7 +664,7 @@ fun SettingsScreen(
                     haptic()
                     onClearHistory()
                     showClearHistorySheet = false
-                    onShowToast("Activity history cleared.")
+                    onShowToast("History cleared.")
                 },
                 interactionSource = destructiveInteraction,
                 shape = CircleShape,
@@ -618,6 +678,12 @@ fun SettingsScreen(
                     .heightIn(min = OutloopMetrics.ButtonMinHeight)
                     .testTag("confirm_clear_history_button")
             ) {
+                Icon(
+                    imageVector = Icons.Outlined.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     text = "Clear history",
                     style = MaterialTheme.typography.titleMedium
@@ -625,6 +691,7 @@ fun SettingsScreen(
             }
             OutloopSecondaryButton(
                 text = "Cancel",
+                leadingIcon = Icons.Rounded.Close,
                 onClick = { showClearHistorySheet = false }
             )
         }
@@ -727,6 +794,7 @@ private fun QuietHoursSheet(
         Spacer(modifier = Modifier.height(4.dp))
         OutloopPrimaryButton(
             text = "Save schedule",
+            leadingIcon = Icons.Rounded.Check,
             onClick = { onSave(enabled, startMinutes, endMinutes) },
             modifier = Modifier.testTag("save_quiet_hours_button")
         )
@@ -831,7 +899,7 @@ private fun DailyBudgetSheet(
         onDismiss = onDismiss
     ) {
         Text(
-            text = "Track your mindful redirections each day with a calm goal ring on Home.",
+            text = "Track your daily pauses with a calm goal ring on Home.",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.secondaryInk
         )

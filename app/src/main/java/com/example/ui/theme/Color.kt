@@ -33,7 +33,14 @@ data class OutloopColors(
     val infoBg: Color,
     val infoText: Color,
     val recommendedChipBg: Color,
-    val welcomeOuterRing: Color
+    val welcomeOuterRing: Color,
+    val overlayScrim: Color = Color(0x880A0E0B),
+    val welcomeHeroTop: Color = welcomeHero,
+    val welcomeHeroBottom: Color = welcomeHero,
+    val welcomeHeroGlow: Color = welcomeOuterRing.copy(alpha = 0.35f),
+    val welcomeGlassSheetTop: Color = sheetSurface.copy(alpha = 0.94f),
+    val welcomeGlassSheetBottom: Color = sheetSurface.copy(alpha = 0.96f),
+    val welcomeGlassBorder: Color = hairlineBorder
 )
 
 val LightOutloopColors = OutloopColors(
@@ -65,7 +72,14 @@ val LightOutloopColors = OutloopColors(
     infoBg = Color(0xFFE6EEF0),
     infoText = Color(0xFF3F5862),
     recommendedChipBg = Color(0xFFD5DDD0),
-    welcomeOuterRing = Color(0xFFA8B3A0)
+    welcomeOuterRing = Color(0xFFA8B3A0),
+    overlayScrim = Color(0x880A0E0B),
+    welcomeHeroTop = Color(0xFF2F4135),
+    welcomeHeroBottom = Color(0xFF1E2B23),
+    welcomeHeroGlow = Color(0xFF5D7A66).copy(alpha = 0.36f),
+    welcomeGlassSheetTop = Color(0xFFFDFCF8).copy(alpha = 0.93f),
+    welcomeGlassSheetBottom = Color(0xFFF1EDE2).copy(alpha = 0.96f),
+    welcomeGlassBorder = Color(0xFFFFFFFF).copy(alpha = 0.72f)
 )
 
 val DarkOutloopColors = OutloopColors(
@@ -97,5 +111,12 @@ val DarkOutloopColors = OutloopColors(
     infoBg = Color(0xFF212D31),
     infoText = Color(0xFFB5D2DE),
     recommendedChipBg = Color(0xFF36493C),
-    welcomeOuterRing = Color(0xFFA8B3A0)
+    welcomeOuterRing = Color(0xFFA8B3A0),
+    overlayScrim = Color(0x880A0E0B),
+    welcomeHeroTop = Color(0xFF203026),
+    welcomeHeroBottom = Color(0xFF131D16),
+    welcomeHeroGlow = Color(0xFF4E6B57).copy(alpha = 0.34f),
+    welcomeGlassSheetTop = Color(0xFF2C382F).copy(alpha = 0.90f),
+    welcomeGlassSheetBottom = Color(0xFF222C25).copy(alpha = 0.94f),
+    welcomeGlassBorder = Color(0xFFF1F0E9).copy(alpha = 0.20f)
 )
